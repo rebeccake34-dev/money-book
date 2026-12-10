@@ -15,7 +15,7 @@
       if(e.classList.contains("folded")){var h=e.firstElementChild;if(h)h.click()}
       e.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})},60)}
   function head(box,title,sub,onMore,moreTxt){var h=el("div","td-h");h.appendChild(el("b",null,title));h.appendChild(el("span","td-sub",sub||""));
-    if(onMore)h.appendChild(btn("td-more",moreTxt||"详情 ›",onMore));box.appendChild(h)}
+    if(onMore)h.appendChild(btn("td-more",moreTxt||"看详情",onMore));box.appendChild(h)}
 
   /* ---------- 固定的卡片容器（表单不重建，输入时不会被打断） ---------- */
   var S={};["warn","top","hab","fit","food","exp","plan","cyc","week","sav"].forEach(function(k){S[k]=el(k==="warn"||k==="top"?"div":"section",k==="warn"?"":k==="top"?"td-hero":"td-card");S[k].id="td-"+k;root.appendChild(S[k])});
@@ -111,7 +111,7 @@
       if(pick.length<6)hs.forEach(function(h){if(pick.length<6&&pick.indexOf(h)<0&&h.kind==="cash"&&!h.ask)pick.push(h)});
       hs.forEach(function(h){if(h.n>0&&pick.indexOf(h)<0)pick.push(h)});
       var dn=hs.filter(function(h){return h.n>0}).length;
-      head(box,"习惯打卡",dn?"今天已记 "+dn+" 个 · 常用的排在这里":"常用的排在这里，点一下记一次",function(){go("ledger","groups")},"全部习惯 ›");
+      head(box,"习惯打卡",dn?"今天已记 "+dn+" 个 · 常用的排在这里":"常用的排在这里，点一下记一次",function(){go("ledger","groups")},"看全部习惯");
       var g=el("div","td-chips");
       pick.forEach(function(h){var bad=h.kind.indexOf("bad")===0,w=el("div","td-chipw"+(h.n?" on":"")+(bad?" bad":""));
         var b=btn("td-chip td-keep",null,function(){L.tap(h.id)},"tdH-"+h.id);b.appendChild(el("span",null,h.name));b.appendChild(el("b",null,h.n?"×"+h.n:"＋"));w.appendChild(b);
@@ -121,7 +121,7 @@
     }else{head(box,"习惯打卡","正在读取记录…")}
     // 运动
     box=S.fit;box.textContent="";
-    if(C){var T=C.today();head(box,"运动",T.plan,function(){go("cut","cutTrain")},"去打卡 ›");
+    if(C){var T=C.today();head(box,"运动",T.plan,function(){go("cut","cutTrain")},"去打卡");
       var r=el("div","td-row");r.appendChild(el("span","td-k","训练"));
       r.appendChild(el("span","td-v",T.exTotal?"动作 "+T.exDone+"/"+T.exTotal:(T.type==="train"?"今天有训练":"今天不练力量")));
       if(T.exTotal&&T.exDone<T.exTotal)r.appendChild(btn("td-btn td-keep","全部完成",function(){lastEx=C.checkAllEx();toast("已勾选今天的全部动作")},"tdExAll"));
@@ -137,7 +137,7 @@
     // 饮食
     S.food.hidden=!(C&&C.quickFoods);
     if(C&&C.quickFoods){var T2=C.today();foodHead.textContent="";
-      head(foodHead,"饮食","热量 "+T2.kcal+"/"+T2.kcalT+" · 蛋白质 "+T2.pro+"/"+T2.proT+" g",function(){go("cut","cutFood")},"食物库 ›");
+      head(foodHead,"饮食","热量 "+T2.kcal+"/"+T2.kcalT+" · 蛋白质 "+T2.pro+"/"+T2.proT+" g",function(){go("cut","cutFood")},"打开食物库");
       foodChips.textContent="";
       C.quickFoods(6).forEach(function(x,i){var w=el("div","td-chipw"+(x.n?" on":"")),b=btn("td-chip td-keep",null,function(){if(C.quickAdd(x.name))toast("已记录："+x.name+" "+x.kcal+" kcal")},"tdQF"+i);
         b.appendChild(el("span",null,x.name));b.appendChild(el("b",null,x.n?"×"+x.n:x.kcal+""));w.appendChild(b);
@@ -152,7 +152,7 @@
     // 计划
     box=S.plan;box.textContent="";
     if(window.__planToday){var items=window.__planToday(),pd=items.filter(function(i){return i.done}).length,mc=window.__planMemo?window.__planMemo():{over:0,today:0};
-      head(box,"今天的计划",items.length?pd+"/"+items.length+" 项完成":"还没有安排",function(){window.__planSelect&&window.__planSelect(t)},items.length?"安排 ›":"去安排 ›");
+      head(box,"今天的计划",items.length?pd+"/"+items.length+" 项完成":"还没有安排",function(){window.__planSelect&&window.__planSelect(t)},items.length?"改安排":"安排今天");
       if(mc.over||mc.today){var ma=el("div","td-row");ma.appendChild(el("span","td-v td-alert",(mc.over?"过期备忘 "+mc.over+" 项":"")+(mc.over&&mc.today?" · ":"")+(mc.today?"今天到期 "+mc.today+" 项":"")));
         ma.appendChild(btn("td-btn","看备忘",function(){go("plan","plMemo")},"tdMemo"));box.appendChild(ma)}
       if(window.__sop){var dty=window.__sop.type(t),wkd=window.__workOn&&window.__workOn(t).length;
@@ -172,7 +172,7 @@
       box.appendChild(cr);if(cy.tip)box.appendChild(el("p","td-note",cy.s))}
     // 本周小结
     box=S.week;box.textContent="";
-    if(L&&L.ready()){head(box,"本周小结","周一到今天",function(){go("ledger","secWeek")},"回顾 ›");box.appendChild(vlist(verdict(L.weekStart(t),true)))}
+    if(L&&L.ready()){head(box,"本周小结","周一到今天",function(){go("ledger","secWeek")},"看回顾");box.appendChild(vlist(verdict(L.weekStart(t),true)))}
     // 储蓄
     box=S.sav;box.textContent="";
     if(window.__savings){var sv=window.__savings.stats();

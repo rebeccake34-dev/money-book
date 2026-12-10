@@ -60,7 +60,7 @@
     var t=tkey(),k=cur(),d=S.days[k],isT=k===t;card.textContent="";
     var h=el("div","td-h");h.appendChild(el("b",null,isT?"今天心情":fmtDay(k)+"的心情"));
     h.appendChild(el("span","td-sub",d?FACES[d.v-1][1]+(d.tags&&d.tags.length?" · "+d.tags.join("、"):""):(isT?"点一个笑脸记下来":"这天还没记，点一个笑脸补记")));
-    var hb=btn("td-more",histOpen?"收起历史":"历史 ›",function(){histOpen=!histOpen;if(histOpen&&!histM)histM=k.slice(0,7);render()},"mdHist");hb.setAttribute("aria-expanded",String(histOpen));h.appendChild(hb);
+    var hb=btn("td-more",histOpen?"收起历史":"看历史",function(){histOpen=!histOpen;if(histOpen&&!histM)histM=k.slice(0,7);render()},"mdHist");hb.setAttribute("aria-expanded",String(histOpen));h.appendChild(hb);
     card.appendChild(h);
     if(!isT){var bk=el("div","md-back");bk.appendChild(el("span",null,"正在看 "+fmtDay(k)));bk.appendChild(btn("td-more","回到今天",function(){pick(t)},"mdToday"));card.appendChild(bk)}
     var row=el("div","md-faces");row.setAttribute("role","group");row.setAttribute("aria-label",isT?"今天心情":"这天心情");
@@ -72,7 +72,7 @@
     if(d){
       if((d.log||[]).length>1){var lg=el("div","md-log");lg.appendChild(el("span","md-logk",isT?"今天的变化":"这天的变化"));
         d.log.forEach(function(x,j){if(j)lg.appendChild(el("span","md-arr","→"));var it=el("span","md-li");it.appendChild(el("span",null,FACES[x.v-1][0]));it.appendChild(el("small",null,hm(x.t)));lg.appendChild(it)});card.appendChild(lg)}
-      var mt=btn("md-toggle",noteOpen?"收起原因":"原因和备注 ›"+((d.tags||[]).length||d.note?" · 已填":""),function(){noteOpen=!noteOpen;render()},"mdMore");mt.setAttribute("aria-expanded",String(noteOpen));card.appendChild(mt);
+      var mt=btn("md-toggle",noteOpen?"收起原因":"写原因和备注"+((d.tags||[]).length||d.note?" · 已填":""),function(){noteOpen=!noteOpen;render()},"mdMore");mt.setAttribute("aria-expanded",String(noteOpen));card.appendChild(mt);
       if(noteOpen){var tg=el("div","md-tags");
         tagOrder().forEach(function(o){var g=o.g,on=(d.tags||[]).indexOf(g)>=0,b=btn("md-tag td-keep"+(on?" on":""),g,function(){var l=(d.tags||[]).slice(),j=l.indexOf(g);if(j>=0)l.splice(j,1);else l.push(g);d.tags=l;changed()},"mdT"+o.i);
           b.setAttribute("aria-pressed",String(on));tg.appendChild(b)});

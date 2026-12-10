@@ -89,7 +89,7 @@
     var G=calc(),T=G.today,E=window.__expenses;
     var h=el("div","td-h");h.appendChild(el("b",null,"Lv."+G.lv+" "+G.title));
     h.appendChild(el("span","td-sub",folded?"今天 "+T.xp+"/"+T.target+(T.xp>=T.target?" ✓":"")+" · 连击 "+G.streak+" · 可用 "+G.avail:"累计 "+G.total+" XP · 距 Lv."+(G.lv+1)+" 还差 "+(LV-G.into)));
-    if(!folded)h.appendChild(btn("td-more","规则 ›",function(){go("set","secGame")}));
+    if(!folded)h.appendChild(btn("td-more","看规则",function(){go("set","secGame")}));
     var fb=btn("td-more gm-fold",folded?"展开 ▾":"收起 ▴",function(){folded=!folded;try{localStorage.setItem("gm-fold",folded?"1":"0")}catch(e){}if(folded){shopOpen=false;armed=null}renderToday()},"gmFold");
     fb.setAttribute("aria-expanded",String(!folded));h.appendChild(fb);card.appendChild(h);card.appendChild(bar(G.into/LV));
     card.classList.toggle("gm-folded",folded);if(folded)return;
@@ -102,7 +102,7 @@
     var m=mk(),B=bossOf(m),br=el("div","td-row gm-boss");
     if(B&&B.name){br.appendChild(el("span","td-k","本月 Boss"));br.appendChild(el("span","td-v",B.name+" · +"+B.xp+" XP"));
       br.appendChild(B.done?btn("td-btn ghost td-keep","已通关 ✓ 撤销",function(){B.done=false;B.at=null;save();all()},"gmBossU"):btn("td-btn td-keep","通关",function(){B.done=true;B.at=Date.now();save();all();toast("Boss 通关！+"+B.xp+" XP")},"gmBoss"))}
-    else{br.appendChild(el("span","td-k","本月 Boss"));br.appendChild(el("span","td-v td-note","还没设定"));br.appendChild(btn("td-btn","设定 ›",function(){go("set","secGame")},"gmBossSet"))}
+    else{br.appendChild(el("span","td-k","本月 Boss"));br.appendChild(el("span","td-v td-note","还没设定"));br.appendChild(btn("td-btn","去设定",function(){go("set","secGame")},"gmBossSet"))}
     card.appendChild(br);
     // 奖励商店
     var sh=el("div","td-row");sh.appendChild(el("span","td-k","可用"));sh.appendChild(el("span","td-v",G.avail+" XP"+(G.spent?"（已兑换 "+G.spent+"）":"")));

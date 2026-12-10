@@ -45,3 +45,18 @@ html[data-look="neu"] :is(.cy-stat,.exp-form){box-shadow:none}
 /* 所有金额和统计数字用同一种数字字体；时间、日期、时间轴仍用等宽字 */
 :is(.num,.tile .val,.tile .cnt,.money2 .sub,.sav-big b,.sav-stat b,.sav-row .a,.sav-ticks,.exp-s b,.exp-it .a,.exp-legend b,.exp-day h4 b,.exp-wkv,.cy-stat b,.pay-stat b,.pay-row .net,.pay-row .gr,.pay-detail td.n,.aes-y,.aes-sumbar b,.split b,.gm-streak b,.td-chip b,.td-fitem b,.pl-cd b,#cut .stat b,#cut .burn-list b,#cut ul.burn-tbl b){
   font-family:var(--numf);font-variant-numeric:tabular-nums lining-nums}
+/* 生活主线设置：一条一行，点开再改 */
+.ln-sdet{border-top:1px solid var(--line)}
+.ln-ssum{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;cursor:pointer;list-style:none}
+.ln-ssum::-webkit-details-marker{display:none}
+.ln-ssum b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-skind,.ln-shrs{flex:none;color:var(--muted);font-size:.85rem}
+.ln-smiss{flex:none;font-size:.78rem;color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
+.ln-ssum::after{content:"▾";flex:none;color:var(--muted);transition:transform var(--dur-m,.2s) ease}
+.ln-sdet[open]>.ln-ssum::after{transform:rotate(180deg)}
+.ln-sdet>.ln-srow{border-top:0;padding:2px 0 12px}
+@media (max-width:640px){.ln-smiss{display:none}}
+.lib-list.lib-idle{max-height:none!important;background:none!important;border:0!important;box-shadow:none!important}
+/* 日常开支：补记表单默认收起 */
+.exp-addd>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:.9rem;color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
+.exp-addd[open]>summary{margin-bottom:4px}

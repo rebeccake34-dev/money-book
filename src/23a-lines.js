@@ -6,7 +6,8 @@
   function toast(m){try{window.__toastAny&&window.__toastAny(m)}catch(e){}}
   function hrs(h){h=Math.round(h*10)/10;return (h%1?h.toFixed(1):String(h))}
   function amt(a,p){return p<1?Math.round(a*60)+" / "+Math.round(p*60)+" 分":hrs(a)+" / "+hrs(p)+" 时"}
-  function go(tab,id){if(typeof showTab==="function")showTab(tab);setTimeout(function(){var e=id&&$(id);if(!e)return;if(e.classList.contains("folded")){var h=e.firstElementChild;if(h)h.click()}e.scrollIntoView({block:"start"})},60)}
+  function go(tab,id,ln){if(ln)openLn[ln]=1;if(typeof showTab==="function")showTab(tab);setTimeout(function(){var e=id&&$(id);if(!e)return;if(e.classList.contains("folded")){var h=e.firstElementChild;if(h)h.click()}
+    var d=ln&&$("lnSet-"+ln);if(d){d.open=true;d.scrollIntoView({block:"start"});var f=d.querySelector("#lnG-"+ln+",#lnX-"+ln);if(f&&!f.value)try{f.focus({preventScroll:true})}catch(x){}}else e.scrollIntoView({block:"start"})},60)}
   var KIND={project:"进行中",parked:"停放",routine:"例行"},LT={g:"绿",y:"黄",r:"红"};
   function pad(n){return String(n).padStart(2,"0")}
   function tk(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -23,7 +24,7 @@
     card.textContent="";
     var st=A.status(),T=A.today(),tot=0,act=0;st.forEach(function(s){tot+=s.hrs;act+=s.act});
     var h=el("div","td-h");h.appendChild(el("b",null,"生活主线"));h.appendChild(el("span","td-sub","本周 "+hrs(act)+" / "+hrs(tot)+" 小时"));
-    h.appendChild(btn("td-more","设置 ›",function(){go("set","secLines")}));card.appendChild(h);
+    h.appendChild(btn("td-more","设置主线",function(){go("set","secLines")}));card.appendChild(h);
     if(T.planned>T.cap*60){var a=el("p","td-alert");a.textContent="今天排了 "+hrs(T.planned/60)+" 小时，超过"+(T.weekend?"周末":"工作日")+"上限 "+hrs(T.cap)+" 小时，挪一项到别的天";card.appendChild(a)}
     if(!st.length){card.appendChild(el("p","td-note","还没有主线。到「设置 › 生活主线」加上每条线每周打算花几小时。"));return}
     (T.dups||[]).forEach(function(d){var a=el("div","td-alert ln-dup");
@@ -50,8 +51,8 @@
     st.filter(function(s){return s.kind==="project"}).forEach(function(s){var p=el("div","ln-p");
       var r=el("div","ln-top");r.appendChild(el("b",null,s.name));r.appendChild(el("span","ln-num",hrs(s.act)+" / "+hrs(s.hrs)+" 小时"+(T.by[s.id]?" · 今天 "+T.by[s.id]+" 分":"")));
       if(s.id===fo)r.appendChild(el("span","ln-tag ln-fo","本周主攻"));if(behind(s))r.appendChild(el("span","ln-tag","进度落后"));p.appendChild(r);p.appendChild(bar(s));
-      var gt=goalTxt(s);if(gt)p.appendChild(el("div","ln-goal",gt));else{var gw=el("div","ln-goal");gw.appendChild(btn("pl-link td-keep","写目标和截止日期 ›",function(){go("set","secLines")}));p.appendChild(gw)}
-      var nr=el("div","ln-nrow"),nx=el("div","ln-next");if(s.next)nx.appendChild(el("span",null,"下一步："+s.next));else nx.appendChild(btn("pl-link td-keep","写下一步 ›",function(){go("set","secLines")}));nr.appendChild(nx);
+      var gt=goalTxt(s);if(gt)p.appendChild(el("div","ln-goal",gt));else{var gw=el("div","ln-goal");gw.appendChild(btn("pl-link td-keep","写目标和截止日期",function(){go("set","secLines",s.id)}));p.appendChild(gw)}
+      var nr=el("div","ln-nrow"),nx=el("div","ln-next");if(s.next)nx.appendChild(el("span",null,"下一步："+s.next));else nx.appendChild(btn("pl-link td-keep","写下一步",function(){go("set","secLines",s.id)}));nr.appendChild(nx);
       addBtns(nr,s);p.appendChild(nr);card.appendChild(p)});
     [["parked","停放 · 保持不忘"],["routine","例行"]].forEach(function(gk){var rest=st.filter(function(s){return s.kind===gk[0]});if(!rest.length)return;
       var g=el("div","ln-rest");g.appendChild(el("span","ln-glbl",gk[1]));rest.forEach(function(s){var r=el("div","ln-row");
@@ -114,6 +115,7 @@
 
   /* ---------- 设置页：编辑主线 ---------- */
   var draft=null;
+  var openLn={};
   function renderSet(){var A=window.__lines,box=$("lnSetBody");if(!A||!box)return;var a=document.activeElement;if(a&&box.contains(a)&&a.tagName!=="BUTTON")return;
     box.textContent="";draft=A.list();var cap=A.cap();
     box.appendChild(el("p","note","每条线写每周打算花几小时，再写「为了什么、达到什么、哪天之前」：写不出来的线可以先停放。「进行中」最多 3 条，今天页会显示它们的目标和下一步；「停放」只保持不忘，不提醒；「例行」没有终点，只看每周做没做到。一条线连续几天没做（每周 2 小时以上的 3 天、其他 7 天、本周主攻 2 天），今天页会提醒。"));
@@ -132,7 +134,12 @@
       var g=el("div","ln-grow"),gy=el("input");gy.type="text";gy.maxLength=60;gy.value=l.why||"";gy.placeholder="为了什么";gy.id="lnW-"+l.id;gy.setAttribute("aria-label","为了什么");gy.onchange=function(){l.why=gy.value.trim();save()};
       var gg=el("input");gg.type="text";gg.maxLength=60;gg.value=l.goal||"";gg.placeholder=l.kind==="routine"?"目标（可不填）":"达到什么，例如：考到某个分数";gg.id="lnG-"+l.id;gg.setAttribute("aria-label","目标");gg.onchange=function(){l.goal=gg.value.trim();save()};
       var dw=el("label","ln-h"),gd=el("input");gd.type="date";gd.value=l.due||"";gd.id="lnD-"+l.id;gd.setAttribute("aria-label","截止日期");gd.onchange=function(){l.due=gd.value||"";save()};dw.appendChild(el("span",null,"截止"));dw.appendChild(gd);
-      [gy,gg,dw].forEach(function(x){g.appendChild(x)});r.appendChild(g);ls.appendChild(r)});
+      [gy,gg,dw].forEach(function(x){g.appendChild(x)});r.appendChild(g);
+      // 一条主线一行：平时只显示名称、类型和小时，点开再改
+      var dt=el("details","ln-sdet");dt.id="lnSet-"+l.id;dt.open=!!openLn[l.id];dt.ontoggle=function(){if(dt.open)openLn[l.id]=1;else delete openLn[l.id]};
+      var sm=el("summary","ln-ssum");sm.appendChild(el("b",null,l.name));sm.appendChild(el("span","ln-skind",KIND[l.kind]||""));sm.appendChild(el("span","ln-shrs",hrs(+l.hrs||0)+" 小时/周"));
+      if(l.kind==="project"&&(!l.goal||!l.next))sm.appendChild(el("span","ln-smiss",!l.goal?"还没写目标":"还没写下一步"));
+      dt.appendChild(sm);dt.appendChild(r);ls.appendChild(dt)});
     box.appendChild(ls);
     var tot=draft.reduce(function(s,l){return s+(+l.hrs||0)},0);
     var add=el("div","bk-row");add.appendChild(btn("btn","＋ 添加主线",function(){draft.push({id:"ln"+Date.now().toString(36),name:"新主线",kind:"routine",hrs:1,next:"",h:(draft.length*47+12)%360});save();renderSet()},"lnAdd"));

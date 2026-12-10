@@ -202,7 +202,7 @@
 .pl-x{font-size:.75rem;opacity:.7}
 .pl-row{display:flex;gap:6px;align-items:center}
 .pl-row input{flex:1}
-.pl-link{background:none;border:0;padding:2px 4px;color:color-mix(in srgb,var(--accent) 78%,var(--ink));font-size:.8rem}
+.pl-link{background:none;border:0;padding:12px 4px;margin:-10px 0;color:color-mix(in srgb,var(--accent) 78%,var(--ink));font-size:.8rem}
 .pl-list{display:flex;flex-direction:column;gap:6px}
 .pl-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px;border-radius:10px;background:hsl(var(--hh) var(--cs) var(--cl))}
 .pl-item input[type=checkbox]{margin-top:3px;accent-color:hsl(var(--hh) 60% 45%);width:16px;height:16px;padding:0}

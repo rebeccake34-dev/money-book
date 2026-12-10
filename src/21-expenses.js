@@ -3,7 +3,7 @@
   const CATS=[["餐饮",20],["买菜",95],["交通",210],["购物",320],["娱乐",265],["美容护肤",340],["医疗",0],["社交礼物",45],["学习",235],["日用",160],["其他",30]];
   const hueOf=c=>{const f=CATS.find(x=>x[0]===c);return f?f[1]:200};
   const LKEY="expenses-v1";
-  let months={},budget=0,wk={},wkOpen=false,col=null,setRef=null,draft={amt:"",note:"",cat:"餐饮",date:""},showAll=false;
+  let months={},budget=0,wk={},wkOpen=false,col=null,setRef=null,draft={amt:"",note:"",cat:"餐饮",date:""},showAll=false,formOpen=false;
   try{const c=JSON.parse(localStorage.getItem(LKEY)||"null");if(c){months=c.months||{};budget=c.budget||0;wk=c.wk||{}}}catch(e){}
   const pad=n=>String(n).padStart(2,"0");
   const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -106,8 +106,10 @@
     f.onsubmit=e=>{e.preventDefault();const v=parseFloat(ai.value);if(isNaN(v)||v<=0){toast("请填一个大于 0 的金额");ai.focus();return}
       const d=di.value||tk;add({id:uid(),date:d,amt:Math.round(v*100)/100,cat:draft.cat,note:ni.value.trim(),src:""});
       draft.amt="";draft.note="";toast("记下了："+draft.cat+" "+money(v)+(budget?"，本月已用 "+money((months[mk]||[]).reduce((s,x)=>s+x.amt,0))+" / "+money(budget):""));
-      const n=document.getElementById("expAmt");if(n)n.focus()};
-    box.appendChild(f);
+      formOpen=true;const n=document.getElementById("expAmt");if(n)n.focus()};
+    // 平时用底部「＋ 记一笔」；这里的表单收起来，只在要补记以前的日子时打开
+    const fd=el("details","exp-addd");fd.open=formOpen||!!draft.amt||!!draft.note;fd.ontoggle=()=>{formOpen=fd.open};
+    const fs=el("summary",null,"补记一笔（可以选日期）");fd.appendChild(fs);fd.appendChild(f);box.appendChild(fd);
     // breakdown
     if(mTot>0){const by={};mList.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]);
       const brk=el("div","exp-break");brk.appendChild(el("p","pay-sec",(now.getMonth()+1)+"月花在哪里"));

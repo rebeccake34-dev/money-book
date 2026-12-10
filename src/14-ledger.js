@@ -531,7 +531,7 @@ function showTab(name){const V=["today","ledger","cut","plan","cycle","set"];if(
   $("cut").hidden=!cut;$("ledgerView").hidden=name!=="ledger";$("plan").hidden=!plan;$("cycle").hidden=!cyc;$("todayView").hidden=!tdy;$("setView").hidden=!set;
   $("tabCut").setAttribute("aria-selected",cut);$("tabPlan").setAttribute("aria-selected",plan);$("tabCycle").setAttribute("aria-selected",cyc);$("tabLedger").setAttribute("aria-selected",name==="ledger");
   $("tabToday").setAttribute("aria-selected",tdy);$("tabSet").setAttribute("aria-selected",set);
-  {const ov=document.querySelector(".ov");if(ov)ov.hidden=tdy||set}
+  {const ov=document.querySelector(".ov");if(ov)ov.hidden=true}
   document.querySelector(".wrap").classList.toggle("wide",plan);
   if(plan&&window.__planShown)window.__planShown();
   if(cyc&&window.__cycleShown)window.__cycleShown();

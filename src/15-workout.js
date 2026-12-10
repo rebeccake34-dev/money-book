@@ -758,16 +758,19 @@ function addFood(o,meal,cost){const t=Date.now(),f={name:o.name,kcal:Math.max(0,
   if(cost>0&&window.__expenses){try{f.exp=window.__expenses.add(cost,"餐饮",o.name,todayKey,"cut");f.cost=cost}catch(e){}}
   day.food.push(f);save()}
 function flName(e,m){return e[0]+" "+e[1]+(m!==1?" ×"+m:"")}
+var flShowAll=false;
 function renderFoodLib(){const box=$("flList");if(!box)return;const q=($("flQ").value||"").trim().toLowerCase();
   const cnt={};day.food.forEach(f=>{const b=f.name.replace(/ ×[\d.]+$/,"");cnt[b]=(cnt[b]||0)+1});
   const list=FOODS.map((e,i)=>[e,i]).filter(([e])=>(q||flCat==="全部"||e[4]===flCat)&&(!q||(e[0]+" "+e[5]).toLowerCase().includes(q)));
   $("flCats").innerHTML=FCATS.map(c=>`<button type="button" class="chip" data-fc="${c}" aria-pressed="${c===flCat}">${c}</button>`).join("");
   $("flMul").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.mul===flMul)));
+  if(!q&&flCat==="全部"&&!flShowAll){box.classList.add("lib-idle");box.innerHTML=`<p class="note" style="padding:10px 0;margin:0">输入名字搜索，或者点一个分类。</p>`;return}
+  box.classList.remove("lib-idle");
   box.innerHTML=list.length?list.map(([e,i])=>{const n=cnt[e[0]+" "+e[1]]||0;return `<div class="lib-item"><div><div>${esc(e[0])}${n?` <span class="note">今天 ×${n}</span>`:""}</div><div class="meta">${esc(e[1])} · ${Math.round(e[2]*flMul)} kcal · 蛋白质 ${Math.round(e[3]*flMul)} g${flMul!==1?" · "+flMul+" 份":""}</div></div><span></span><button type="button" data-food="${i}" aria-label="记录 ${esc(e[0])}">＋</button></div>`}).join(""):`<p class="note" style="padding:10px 0">没找到，可以在下面自己填。</p>`}
 function addLibFood(i){const e=FOODS[i];if(!e)return;const m=flMul,name=flName(e,m);addFood({name,kcal:e[2]*m,pro:e[3]*m});flMul=1;renderFoodLib();
   const t=totals(day),left=kcalT()-t.kcal;try{window.__toastAny&&window.__toastAny(`已记录：${name} ${Math.round(e[2]*m)} kcal · ${left>=0?"还可以吃 "+left:"已超出 "+(-left)} kcal · 蛋白质 ${t.pro}/${proT()} g`)}catch(err){}}
 $("flQ").addEventListener("input",renderFoodLib);
-$("flCats").addEventListener("click",e=>{const b=e.target.closest("[data-fc]");if(!b)return;flCat=b.dataset.fc;$("flQ").value="";renderFoodLib()});
+$("flCats").addEventListener("click",e=>{const b=e.target.closest("[data-fc]");if(!b)return;flCat=b.dataset.fc;flShowAll=flCat==="全部";$("flQ").value="";renderFoodLib()});
 $("flMul").addEventListener("click",e=>{const b=e.target.closest("[data-mul]");if(!b)return;flMul=+b.dataset.mul;renderFoodLib()});
 $("flList").addEventListener("click",e=>{const b=e.target.closest("[data-food]");if(b)addLibFood(+b.dataset.food)});
 try{if(localStorage.getItem("food-lib-open")==="0")$("foodLib").open=false}catch(e){}

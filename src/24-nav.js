@@ -1,15 +1,15 @@
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var TITLES={today:["今天",""],set:["设置","主线、奖励、板块、备份、主题颜色、习惯"],ledger:["好习惯省钱账本",""],cut:["运动打卡","训练 · 饮食 · 喝水 · 身体变化，每天打卡"],plan:["日常计划","每天的安排、备忘提醒，一直排到 2027 年底"],cycle:["生理期","记录经期和身体感受，预测下次，按周期调整训练和安排"]};
+  var TITLES={today:["今天",""],set:["设置","主线、奖励、板块、备份、主题颜色、习惯"],ledger:["好习惯省钱账本",""],cut:["运动打卡","训练、饮食、喝水、身体变化"],plan:["日常计划","每天的安排和备忘"],cycle:["生理期","记录经期，预测下次"]};
   var TOC={
     ledger:[["本周省钱","secLedger"],["习惯打卡","groups"],["储蓄","savSec"],["日常开支","expSec"],["工资排班","paySec"],["回顾","secWeek"],["累计","secMs"],["便签","secNotes"],["价格清单","secAes"]],
     today:[],
-    set:[["生活主线","secLines"],["成长奖励","secGame"],["板块管理","secBlocks"],["添加习惯","secAdd"],["主题颜色","secTheme"],["数据备份","secBackup"],["整理习惯","secTidy"],["算法说明","secRules"]],
+    set:[["生活主线","secLines"],["成长奖励","secGame"],["板块管理","secBlocks"],["添加习惯","secAdd"],["主题颜色","secTheme"],["记账单位","secCur"],["数据备份","secBackup"],["整理习惯","secTidy"],["算法说明","secRules"]],
     cut:[["今日汇总","cutSum"],["今日训练","cutTrain"],["有氧与消耗","cutCardio"],["饮食","cutFood"],["喝水","cutWater"],["健身日历","cutCal"],["身体变化","cutBody"],["调整建议","cutAdvice"],["我的目标","goalBox"]],
     plan:[],
     cycle:[["今天","cyToday"],["每天记录","cyLog"],["建议与同步","cyAdvice"],["周期日历","cyCal"],["历史统计","cyHist"],["设置","cySet"]]
   };
-  var FOLD={savSec:0,expSec:0,paySec:0,secWeek:1,secMs:1,secNotes:0,secAes:1,secAdd:1,secTheme:1,secLines:0,secGame:1,secBlocks:1,secBackup:1,secTidy:1,secRules:1,
+  var FOLD={savSec:0,expSec:0,paySec:0,secWeek:1,secMs:1,secNotes:0,secAes:1,secAdd:1,secTheme:1,secCur:1,secLines:0,secGame:1,secBlocks:1,secBackup:1,secTidy:1,secRules:1,
     cutTrain:0,cutFood:0,cutWater:0,cutCardio:1,cutBody:1,cutAdvice:1,cutCal:0,plMemo:0,cyLog:0,cyAdvice:0,cyCal:0,cyHist:0,cySet:1};
   var st={};try{st=JSON.parse(localStorage.getItem("fold-state")||"{}")||{}}catch(e){}
   function saveSt(){try{localStorage.setItem("fold-state",JSON.stringify(st))}catch(e){}}
@@ -50,8 +50,8 @@
     mf.appendChild(mw);var rb=e("button","btn ghost","恢复默认常用");rb.type="button";rb.id="blkMainReset";rb.onclick=function(){MAIN=MAIN_DEF.slice();try{localStorage.setItem("td-main-v1",JSON.stringify(MAIN))}catch(x){}applyMain();renderBlocks()};mf.appendChild(rb);box.appendChild(mf);
     if(n){var b=e("button","btn","全部显示");b.type="button";b.id="blkAll";b.onclick=function(){HID={};setHid("_",false)};box.appendChild(b)}}
   // ---- 今天页精简：常用的几张卡放上面，其余收进「更多」（存在这台设备上，可在板块管理里改） ----
-  var MAIN_DEF=["td-focus","td-lines","td-plan","td-hab","td-fit"],TD_ALL=BLK.filter(function(g){return g[0]==="today"})[0][2].map(function(x){return x[1]});
-  var MAIN=null;try{MAIN=JSON.parse(localStorage.getItem("td-main-v1")||"null")}catch(e){}if(!Array.isArray(MAIN))MAIN=MAIN_DEF.slice();
+  var MAIN_DEF=["td-hab","td-fit","td-plan","td-lines","td-focus"],MAIN_OLD=["td-focus","td-lines","td-plan","td-hab","td-fit"],TD_ALL=BLK.filter(function(g){return g[0]==="today"})[0][2].map(function(x){return x[1]});
+  var MAIN=null;try{MAIN=JSON.parse(localStorage.getItem("td-main-v1")||"null")}catch(e){}if(!Array.isArray(MAIN)||MAIN.join()===MAIN_OLD.join())MAIN=MAIN_DEF.slice();
   var moreOpen=false;try{moreOpen=localStorage.getItem("td-more-open")==="1"}catch(e){}
   var tst=document.createElement("style");tst.id="tdMainStyle";document.head.appendChild(tst);
   var mbar=document.createElement("div");mbar.className="td-morebar";mbar.id="tdMoreBar";var mbtn=document.createElement("button");mbtn.type="button";mbtn.className="td-btn ghost td-keep";mbtn.id="tdMoreBtn";mbar.appendChild(mbtn);
@@ -68,7 +68,7 @@
   {var ah=applyHid;applyHid=function(){ah.apply(this,arguments);try{applyMain()}catch(e){}}}
   window.__blocksShown=renderBlocks;
   {var fs=window.__setShown;window.__setShown=function(){var r;try{r=fs&&fs.apply(this,arguments)}finally{try{renderBlocks()}catch(x){}}return r}}
-  {var tv=$("todayView");if(tv){var tf=document.createElement("div");tf.className="td-foot";var tb=document.createElement("button");tb.type="button";tb.className="td-more";tb.id="tdBlocks";tb.textContent="管理首页板块 ›";
+  {var tv=$("todayView");if(tv){var tf=document.createElement("div");tf.className="td-foot";var tb=document.createElement("button");tb.type="button";tb.className="td-more";tb.id="tdBlocks";tb.textContent="管理首页板块";
     tb.onclick=function(){if(typeof showTab==="function")showTab("set");setTimeout(function(){go("secBlocks")},60)};tf.appendChild(tb);tv.appendChild(tf)}}
   function ordPanel(){var p=$("ordPanel");if(!p){p=document.createElement("div");p.id="ordPanel";p.className="ord-panel";var nav=$("toc");nav.parentNode.insertBefore(p,nav.nextSibling)}
     var canOrd=!!ORD_DEF[cur],grp=BLK.filter(function(g){return g[0]===cur})[0];
@@ -133,7 +133,7 @@
     document.title=T[0];
     var sub=T[1];if(t==="today"){var dn=new Date();sub=(dn.getMonth()+1)+"月"+dn.getDate()+"日 "+["周日","周一","周二","周三","周四","周五","周六"][dn.getDay()]+" · 一页记完今天"}
     $("hSub").textContent=sub;$("hSub").hidden=!sub;
-    $("hIntro").hidden=t!=="ledger";$("hCur").hidden=t!=="ledger";
+    var vr=document.querySelector("header .ver");if(vr)vr.hidden=t!=="set";
     var ch=document.querySelector(".cut-head h1");if(ch)ch.hidden=true;
     var ph=document.querySelector(".pl-top h2");if(ph)ph.hidden=true;
     buildToc();fab();try{trainSum()}catch(x){}
