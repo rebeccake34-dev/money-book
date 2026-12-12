@@ -48,3 +48,18 @@
 .pl-wkx{overflow-wrap:anywhere}
 .pl-wki.pl-done .pl-wkx{text-decoration:line-through;opacity:.55}
 .pl-wkl .pl-empty{margin:0;font-size:.82rem;color:var(--muted)}
+/* 12/13 上午：每天日程里的文字和备注完整显示 */
+.pl-hitems .pl-chip{max-width:100%;align-items:flex-start}
+.pl-hitems .pl-chip .pl-t{display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible;white-space:normal}
+.pl-hitems .pl-dot{margin-top:.35em}
+.pl-tnote{display:block;font-size:.92em;opacity:.8;white-space:pre-wrap;margin-top:1px}
+.pl-name{overflow-wrap:anywhere;white-space:normal}
+textarea.pl-note{display:block;width:100%;min-height:2.3em;resize:none;overflow:hidden;font:inherit;font-size:.85rem;line-height:1.45;padding:7px 10px;white-space:pre-wrap}
+.pl-wknote{display:block;font-size:.8rem;color:var(--muted);white-space:pre-wrap;margin-top:1px}
+.td-plan .n{white-space:normal}
+.td-pnote{display:block;font-size:.8rem;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px;line-height:1.4}
+.td-plan.done .n .td-pnote{text-decoration:none}
+.td-plan:has(.td-pnote){align-items:flex-start;padding:8px 0}
+.td-plan .td-pck:has(.td-pnote){align-items:flex-start}
+.td-plan:has(.td-pnote) button.t,.td-plan:has(.td-pnote) span.t{margin-top:-4px}
+textarea.td-pnin{font:inherit;font-size:16px;line-height:1.45;padding:8px 10px;border-radius:10px;min-height:2.6em;resize:vertical;width:100%}

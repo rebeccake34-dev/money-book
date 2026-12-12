@@ -314,7 +314,8 @@
         var here=Math.floor(s0/60)===h,covers=here||(e!=null&&e>s0&&s0<h*60&&e>h*60);
         if(!covers)return;
         var ch=el("span","pl-chip"+(it.done?" pl-done":"")+(here?"":" pl-cont"));ch.style.setProperty("--h",hueOf(it.cat));
-        ch.appendChild(el("i","pl-dot"));ch.appendChild(el("span","pl-t",here?fmtRange(it)+" "+label(it):label(it)+" …"));
+        ch.appendChild(el("i","pl-dot"));var tw=el("span","pl-t",here?fmtRange(it)+" "+label(it):label(it)+" …");ch.appendChild(tw);
+        if(here&&it.note&&String(it.note).trim())tw.appendChild(el("span","pl-tnote",String(it.note).trim()));
         ch.title="点一下调整时间";ch.onclick=function(e){e.stopPropagation();editId=it.id;renderPanel();setTimeout(function(){var r=panel.querySelector("#plcb-"+CSS.escape(it.id));if(r)r.closest(".pl-item").scrollIntoView({block:"nearest",behavior:"smooth"});},30);};
         box.appendChild(ch);
       });
@@ -359,9 +360,10 @@
           mi.onkeydown=function(e){if(e.key==="Enter")mi.blur();};
           lr.appendChild(el("span","note","实际用时"));lr.appendChild(mi);lr.appendChild(el("span","note","分钟"));}
         mid.appendChild(lr);}
-      var note=el("input","pl-note");note.type="text";note.id="plnote-"+it.id;note.value=it.note||"";note.placeholder="备注：时长、金额、内容…";
-      note.onchange=function(){it.note=note.value;saveDay(sel);};
-      note.onkeydown=function(e){if(e.key==="Enter")note.blur();};
+      var note=el("textarea","pl-note");note.rows=1;note.id="plnote-"+it.id;note.value=it.note||"";note.placeholder="备注：时长、金额、内容…（Shift+回车换行）";note.maxLength=2000;note.setAttribute("aria-label","备注："+label(it));
+      var nfit=function(){note.style.height="auto";note.style.height=(note.scrollHeight+2)+"px";};note.oninput=nfit;setTimeout(nfit,0);
+      note.onchange=function(){it.note=note.value;saveDay(sel);renderWeek();try{window.__todayRender&&window.__todayRender();}catch(e){}};
+      note.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();note.blur();}};
       mid.appendChild(note);
       if(it.check)mid.appendChild(ckToggle(sel,it,renderPanel,!it.done));
       if(it.tkey==="chore"&&!it.done){var cw=el("div","pl-lrow");cw.appendChild(btn("pl-link","换一个家务",function(){swapChore(sel,it);}));
@@ -826,7 +828,8 @@
       var ul=el("div","pl-wkl");
       items.forEach(function(it){var r=el("label","pl-wki"+(it.done?" pl-done":""));r.style.setProperty("--h",hueOf(it.cat));
         var c=el("input");c.type="checkbox";c.checked=!!it.done;c.id="plwk-"+it.id;c.onchange=function(){var s0=sel;sel=k;toggleDone(it,c.checked);sel=s0;renderPanel();renderWeek();};
-        r.appendChild(c);r.appendChild(el("span","pl-wkt",it.start?fmtRange(it):"不定时"));r.appendChild(el("span","pl-wkx",label(it)+(it.srep?" · "+REP[it.srep]:"")));ul.appendChild(r);});
+        r.appendChild(c);r.appendChild(el("span","pl-wkt",it.start?fmtRange(it):"不定时"));var wx=el("span","pl-wkx",label(it)+(it.srep?" · "+REP[it.srep]:""));
+        if(it.note&&String(it.note).trim())wx.appendChild(el("span","pl-wknote",String(it.note).trim()));r.appendChild(wx);ul.appendChild(r);});
       ms.forEach(function(m){var dn0=m.rep?occDone(m,k):m.done,r=el("div","pl-wki pl-wkm"+(dn0?" pl-done":""));
         var sp=!m.rep&&spanEnd(m)!==m.due,pos=sp?Math.round((parse(k)-parse(m.due))/864e5)+1:0;
         r.appendChild(el("span","pl-wkt",m.time&&(!sp||k===m.due)?m.time:(sp?"第 "+pos+"/"+spanDays(m)+" 天":"备忘")));
@@ -888,7 +891,7 @@
   function todayChanged(){saveDay(todayKey);renderCal();renderPanel();try{window.__todayRender&&window.__todayRender();}catch(e){}}
   function todayItem(id){return (state.days[todayKey]||[]).filter(function(i){return i.id===id;})[0];}
   window.__planEdit=function(id,o){var it=todayItem(id);if(!it)return false;
-    if(o.start!=null)it.start=o.start;if(o.end!=null)it.end=o.end;if(o.name!=null&&it.cat==="other"&&o.name.trim())it.name=o.name.trim();todayChanged();return true;};
+    if(o.start!=null)it.start=o.start;if(o.end!=null)it.end=o.end;if(o.name!=null&&it.cat==="other"&&o.name.trim())it.name=o.name.trim();if(o.note!=null)it.note=String(o.note).replace(/\s+$/,"");todayChanged();return true;};
   window.__planAdd=function(o){var n=(o.name||"").trim();if(!n)return null;var l=state.days[todayKey]||(state.days[todayKey]=[]);
     var it={id:uid(),cat:"other",sub:"",name:n,note:"",done:false,start:o.start||"",end:o.end||""};l.push(it);todayChanged();return it.id;};
   window.__planDel=function(id){var l=state.days[todayKey]||[],it=todayItem(id);if(!it)return null;var at=l.indexOf(it);state.days[todayKey]=l.filter(function(i){return i!==it;});todayChanged();

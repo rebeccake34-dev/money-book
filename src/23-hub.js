@@ -167,7 +167,7 @@
         if(!dty&&!wkd)box.appendChild(window.__sop.chooser(t,render));else if(dty){box.appendChild(window.__sop.chooser(t,render))}}
       if(items.length){var pl=el("div","td-plist"),show=planAll?items:items.slice(0,8);
         show.forEach(function(i){var r=el("div","td-plan"+(i.done?" done":"")+(planEd===i.id?" ed":"")),l=el("label","td-pck"),c=el("input");c.type="checkbox";c.id="tdP-"+i.id;c.className="td-keep";c.checked=i.done;
-          c.onchange=function(){window.__planToggle(i.id,c.checked)};l.appendChild(c);l.appendChild(el("span","n",i.label));
+          c.onchange=function(){window.__planToggle(i.id,c.checked)};l.appendChild(c);var nn=el("span","n",i.label);if(i.note&&String(i.note).trim())nn.appendChild(el("span","td-pnote",String(i.note).trim()));l.appendChild(nn);
           var canEd=i.cat!=="work"&&!!window.__planEdit,tb;
           if(canEd){tb=btn("t td-keep",hm(i)||"加时间",function(){planEd=planEd===i.id?null:i.id;render()},"tdPT-"+i.id);tb.setAttribute("aria-label","改时间："+i.label);tb.setAttribute("aria-expanded",String(planEd===i.id))}
           else{tb=el("span","t",hm(i)||"—");tb.title="排班从「工资和排班」同步，要改时间去那里改"}
@@ -177,11 +177,13 @@
             fe.type="time";fe.id="tdPEE";fe.className="td-keep";fe.value=i.end;fe.setAttribute("aria-label","结束");
             var tr=el("div","td-pet");tr.appendChild(fs);tr.appendChild(el("span","td-note","到"));tr.appendChild(fe);f.appendChild(tr);
             if(i.cat==="other"){fn=el("input");fn.type="text";fn.id="tdPEN";fn.className="td-keep";fn.value=i.name;fn.maxLength=60;fn.setAttribute("aria-label","名称");f.appendChild(fn)}
+            var fnt=el("textarea");fnt.id="tdPENote";fnt.className="td-keep td-pnin";fnt.rows=2;fnt.maxLength=2000;fnt.value=i.note||"";fnt.placeholder="备注（可以写很长，会完整显示）";fnt.setAttribute("aria-label","备注");
+            fnt.oninput=function(){fnt.style.height="auto";fnt.style.height=(fnt.scrollHeight+2)+"px"};setTimeout(fnt.oninput,0);f.appendChild(fnt);
             var fb=el("div","td-btns"),sv=el("button","td-btn primary td-keep","保存");sv.type="submit";sv.id="tdPESave";fb.appendChild(sv);
             fb.appendChild(btn("td-btn ghost td-keep","删除",function(){var u=window.__planDel(i.id);planEd=null;if(u)planUndo={f:u,n:i.label};render()},"tdPEDel"));
             fb.appendChild(btn("td-btn ghost td-keep","取消",function(){planEd=null;render()},"tdPECancel"));f.appendChild(fb);
             f.onsubmit=function(e){e.preventDefault();if(fs.value&&fe.value&&fe.value<=fs.value){toast("结束时间要晚于开始时间");fe.focus();return}
-              window.__planEdit(i.id,{start:fs.value||"",end:fe.value||"",name:fn?fn.value:null});planEd=null;toast("已改好");render()};
+              window.__planEdit(i.id,{start:fs.value||"",end:fe.value||"",name:fn?fn.value:null,note:fnt.value});planEd=null;toast("已改好");render()};
             pl.appendChild(f);setTimeout(function(){try{fs.focus()}catch(x){}},0)}
           if(i.check&&window.__sop){var ckw=window.__sop.checks(t,i.id,render);if(ckw)pl.appendChild(ckw)}});
         box.appendChild(pl);
