@@ -41,7 +41,15 @@
     r.forEach(function(x){var b=btn("td-fitem",null,function(){C.addLib(x.i);foodQ.value="";renderFoodRes()},"tdFd"+x.i);
       b.appendChild(el("span",null,x.name+" · "+x.unit));b.appendChild(el("b",null,x.kcal+" kcal ＋"));foodRes.appendChild(b)})}
   foodQ.oninput=renderFoodRes;
-  var lastEx=null,planAll=false,tidyOff={};
+  var lastEx=null,planAll=false,tidyOff={},planEd=null,planUndo=null;
+  // 今天日程：加一项的表单只建一次，重画时不会把正在打的字清掉
+  var pAdd=el("form","td-padd"),pAddT=el("input"),pAddN=el("input"),pAddB=el("button","td-btn td-keep","加");pAdd.noValidate=true;
+  pAddT.type="time";pAddT.id="tdPAddT";pAddT.className="td-keep";pAddT.setAttribute("aria-label","开始时间（可不填）");
+  pAddN.type="text";pAddN.id="tdPAddN";pAddN.className="td-keep";pAddN.placeholder="加一件事，比如 买菜";pAddN.setAttribute("aria-label","事情");pAddN.maxLength=60;
+  pAddB.type="submit";pAddB.id="tdPAddB";pAdd.appendChild(pAddT);pAdd.appendChild(pAddN);pAdd.appendChild(pAddB);
+  pAdd.onsubmit=function(e){e.preventDefault();if(!window.__planAdd)return;var n=pAddN.value.trim();if(!n){toast("先写上要做什么");pAddN.focus();return}
+    window.__planAdd({name:n,start:pAddT.value||""});toast("已加到今天："+(pAddT.value?pAddT.value+" ":"")+n);pAddN.value="";pAddT.value="";planUndo=null;render()};
+  function hm(i){return i.start?(i.end?i.start+"–"+i.end:i.start):""}
   var loadDay=tkey();
   function dayCheck(){if(tkey()===loadDay)return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox")return;try{location.reload()}catch(e){}}
   setInterval(dayCheck,30000);document.addEventListener("visibilitychange",function(){if(!document.hidden)dayCheck()});window.addEventListener("focus",dayCheck);
@@ -158,11 +166,29 @@
       if(window.__sop){var dty=window.__sop.type(t),wkd=window.__workOn&&window.__workOn(t).length;
         if(!dty&&!wkd)box.appendChild(window.__sop.chooser(t,render));else if(dty){box.appendChild(window.__sop.chooser(t,render))}}
       if(items.length){var pl=el("div","td-plist"),show=planAll?items:items.slice(0,8);
-        show.forEach(function(i){var l=el("label","td-plan"+(i.done?" done":"")),c=el("input");c.type="checkbox";c.id="tdP-"+i.id;c.className="td-keep";c.checked=i.done;
-          c.onchange=function(){window.__planToggle(i.id,c.checked)};l.appendChild(c);l.appendChild(el("span","t",i.start||"—"));l.appendChild(el("span","n",i.label));pl.appendChild(l);
+        show.forEach(function(i){var r=el("div","td-plan"+(i.done?" done":"")+(planEd===i.id?" ed":"")),l=el("label","td-pck"),c=el("input");c.type="checkbox";c.id="tdP-"+i.id;c.className="td-keep";c.checked=i.done;
+          c.onchange=function(){window.__planToggle(i.id,c.checked)};l.appendChild(c);l.appendChild(el("span","n",i.label));
+          var canEd=i.cat!=="work"&&!!window.__planEdit,tb;
+          if(canEd){tb=btn("t td-keep",hm(i)||"加时间",function(){planEd=planEd===i.id?null:i.id;render()},"tdPT-"+i.id);tb.setAttribute("aria-label","改时间："+i.label);tb.setAttribute("aria-expanded",String(planEd===i.id))}
+          else{tb=el("span","t",hm(i)||"—");tb.title="排班从「工资和排班」同步，要改时间去那里改"}
+          r.appendChild(tb);r.appendChild(l);pl.appendChild(r);
+          if(canEd&&planEd===i.id){var f=el("form","td-pedit"),fs=el("input"),fe=el("input"),fn=null;f.noValidate=true;
+            fs.type="time";fs.id="tdPES";fs.className="td-keep";fs.value=i.start;fs.setAttribute("aria-label","开始");
+            fe.type="time";fe.id="tdPEE";fe.className="td-keep";fe.value=i.end;fe.setAttribute("aria-label","结束");
+            var tr=el("div","td-pet");tr.appendChild(fs);tr.appendChild(el("span","td-note","到"));tr.appendChild(fe);f.appendChild(tr);
+            if(i.cat==="other"){fn=el("input");fn.type="text";fn.id="tdPEN";fn.className="td-keep";fn.value=i.name;fn.maxLength=60;fn.setAttribute("aria-label","名称");f.appendChild(fn)}
+            var fb=el("div","td-btns"),sv=el("button","td-btn primary td-keep","保存");sv.type="submit";sv.id="tdPESave";fb.appendChild(sv);
+            fb.appendChild(btn("td-btn ghost td-keep","删除",function(){var u=window.__planDel(i.id);planEd=null;if(u)planUndo={f:u,n:i.label};render()},"tdPEDel"));
+            fb.appendChild(btn("td-btn ghost td-keep","取消",function(){planEd=null;render()},"tdPECancel"));f.appendChild(fb);
+            f.onsubmit=function(e){e.preventDefault();if(fs.value&&fe.value&&fe.value<=fs.value){toast("结束时间要晚于开始时间");fe.focus();return}
+              window.__planEdit(i.id,{start:fs.value||"",end:fe.value||"",name:fn?fn.value:null});planEd=null;toast("已改好");render()};
+            pl.appendChild(f);setTimeout(function(){try{fs.focus()}catch(x){}},0)}
           if(i.check&&window.__sop){var ckw=window.__sop.checks(t,i.id,render);if(ckw)pl.appendChild(ckw)}});
         box.appendChild(pl);
-        if(items.length>8)box.appendChild(btn("td-btn ghost",planAll?"收起":"还有 "+(items.length-8)+" 项",function(){planAll=!planAll;render()},"tdPlanMore"))}}
+        if(items.length>8)box.appendChild(btn("td-btn ghost",planAll?"收起":"还有 "+(items.length-8)+" 项",function(){planAll=!planAll;render()},"tdPlanMore"))}
+      if(planUndo){var ur=el("div","td-row");ur.appendChild(el("span","td-v td-note","已删除「"+planUndo.n+"」"));
+        ur.appendChild(btn("td-btn td-keep","撤销",function(){var u=planUndo;planUndo=null;u.f();toast("已恢复")},"tdPUndo"));box.appendChild(ur)}
+      if(window.__planAdd)box.appendChild(pAdd)}
     // 生理期
     box=S.cyc;box.textContent="";
     var cy=window.__cycleToday&&window.__cycleToday();

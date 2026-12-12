@@ -45,8 +45,14 @@
     BLK.forEach(function(g){var f=e("fieldset","blk-g");f.appendChild(e("legend",null,g[1]));var w=e("div","blk-list");
       g[2].forEach(function(x){var l=e("label","blk-it"),c=e("input");c.type="checkbox";c.id="blk-"+x[1];c.checked=!HID[x[1]];c.onchange=function(){setHid(x[1],!c.checked)};
         l.appendChild(c);l.appendChild(e("span",null,x[0]));w.appendChild(l)});f.appendChild(w);box.appendChild(f)});
-    var mf=e("fieldset","blk-g");mf.appendChild(e("legend",null,"今天页常用（打勾的放在上面，其余收进「更多」）"));var mw=e("div","blk-list");
-    TD_ALL.forEach(function(id){var l=e("label","blk-it"),c=e("input");c.type="checkbox";c.id="blkMain-"+id;c.checked=MAIN.indexOf(id)>=0;c.onchange=function(){setMain(id,c.checked)};l.appendChild(c);l.appendChild(e("span",null,nameOf(id)));mw.appendChild(l)});
+    var af=e("fieldset","blk-g");af.appendChild(e("legend",null,"按我的点击自动排列今天页"));var al=e("label","blk-it"),ac=e("input");ac.type="checkbox";ac.id="blkAuto";ac.checked=AUTO;
+    ac.onchange=function(){AUTO=ac.checked;try{localStorage.setItem("td-auto-v1",AUTO?"1":"0")}catch(x){}applyMain();renderBlocks()};al.appendChild(ac);al.appendChild(e("span",null,"打开"));af.appendChild(al);
+    af.appendChild(e("p","note",!AUTO?"关着：按下面打勾的放在上面。":autoOn()?"已经在按最近两周的点击排列：点得多的在上面，少于 3 次的收进「更多」。今天的计划一直在最上面。":"还在记录你的点击，再用 "+autoDaysLeft()+" 天就会开始自动排列。现在先按下面打勾的放在上面。"));
+    box.appendChild(af);
+    var mf=e("fieldset","blk-g"),au=AUTO&&autoOn();mf.appendChild(e("legend",null,au?"固定在上面（不管点得多不多）":"今天页常用（打勾的放在上面，其余收进「更多」）"));var mw=e("div","blk-list");
+    TD_ALL.forEach(function(id){if(id===ALWAYS)return;var l=e("label","blk-it"),c=e("input");c.type="checkbox";c.id="blkMain-"+id;c.checked=au?PIN.indexOf(id)>=0:MAIN.indexOf(id)>=0;
+      c.onchange=function(){if(au){PIN=PIN.filter(function(x){return x!==id});if(c.checked)PIN.push(id);try{localStorage.setItem("td-pin-v1",JSON.stringify(PIN))}catch(x){}applyMain();renderBlocks()}else setMain(id,c.checked)};
+      l.appendChild(c);l.appendChild(e("span",null,nameOf(id)+(AUTO?" · 两周点了 "+score(id)+" 次":"")));mw.appendChild(l)});
     mf.appendChild(mw);var rb=e("button","btn ghost","恢复默认常用");rb.type="button";rb.id="blkMainReset";rb.onclick=function(){MAIN=MAIN_DEF.slice();try{localStorage.setItem("td-main-v1",JSON.stringify(MAIN))}catch(x){}applyMain();renderBlocks()};mf.appendChild(rb);box.appendChild(mf);
     if(n){var b=e("button","btn","全部显示");b.type="button";b.id="blkAll";b.onclick=function(){HID={};setHid("_",false)};box.appendChild(b)}}
   // ---- 今天页精简：常用的几张卡放上面，其余收进「更多」（存在这台设备上，可在板块管理里改） ----
@@ -56,13 +62,37 @@
   var tst=document.createElement("style");tst.id="tdMainStyle";document.head.appendChild(tst);
   var mbar=document.createElement("div");mbar.className="td-morebar";mbar.id="tdMoreBar";var mbtn=document.createElement("button");mbtn.type="button";mbtn.className="td-btn ghost td-keep";mbtn.id="tdMoreBtn";mbar.appendChild(mbtn);
   mbtn.onclick=function(){moreOpen=!moreOpen;try{localStorage.setItem("td-more-open",moreOpen?"1":"0")}catch(e){}applyMain()};
+  // ---- 按点击自动排列（12/12）：记下今天页每张卡被点了几次（只存在这台设备上，最多留 30 天）。
+  // 用满 7 天后，最近 14 天点得多的放上面，点得少（少于 3 次）的收进「更多」；「固定」的卡一直在上面。今天的计划永远在最上面。
+  var UKEY="td-usage-v1",U={start:null,d:{}};try{var u0=JSON.parse(localStorage.getItem(UKEY)||"null");if(u0&&u0.d)U=u0}catch(e){}
+  function ymdL(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return ymdL(d)}
+  if(!U.start){U.start=ymdL();try{localStorage.setItem(UKEY,JSON.stringify(U))}catch(e){}}
+  var AUTO=true;try{AUTO=localStorage.getItem("td-auto-v1")!=="0"}catch(e){}
+  var PIN=[];try{PIN=JSON.parse(localStorage.getItem("td-pin-v1")||"[]");if(!Array.isArray(PIN))PIN=[]}catch(e){PIN=[]}
+  var ALWAYS="td-plan",MINUSE=3,WARM=7;
+  function score(id){if(!U)return 0;var c=daysAgo(13),n=0;for(var k in U.d)if(k>=c)n+=(U.d[k][id]||0);return n}
+  function autoOn(){return !!U&&AUTO&&!!U.start&&U.start<=daysAgo(WARM)}
+  function autoDaysLeft(){var a=new Date(U.start+"T00:00:00"),b=new Date(ymdL()+"T00:00:00");return Math.max(0,WARM-Math.round((b-a)/864e5))}
+  function countTap(id){var k=ymdL(),c=daysAgo(29);U.d[k]=U.d[k]||{};U.d[k][id]=(U.d[k][id]||0)+1;
+    for(var x in U.d)if(x<c)delete U.d[x];try{localStorage.setItem(UKEY,JSON.stringify(U))}catch(e){}}
+  {var tvu=$("todayView");if(tvu)tvu.addEventListener("click",function(ev){var n=ev.target;
+    while(n&&n.parentNode&&n.parentNode!==tvu)n=n.parentNode;if(n&&n.id&&TD_ALL.indexOf(n.id)>=0)countTap(n.id)},true)}
+  function lists(){
+    if(autoOn()){var cand=TD_ALL.filter(function(id){return id!==ALWAYS&&!isHid(id)});
+      var main=cand.filter(function(id){return PIN.indexOf(id)>=0||score(id)>=MINUSE}).sort(function(a,b){return score(b)-score(a)});
+      return {main:[ALWAYS].concat(main),rest:cand.filter(function(id){return main.indexOf(id)<0}),auto:true}}
+    var m=TD_ALL.filter(function(id){return id!==ALWAYS&&MAIN.indexOf(id)>=0}).sort(function(a,b){return MAIN.indexOf(a)-MAIN.indexOf(b)});
+    return {main:[ALWAYS].concat(m),rest:TD_ALL.filter(function(id){return id!==ALWAYS&&MAIN.indexOf(id)<0&&!isHid(id)}),auto:false}}
+  var mnote=document.createElement("p");mnote.className="td-note td-morenote";mnote.id="tdMoreNote";mbar.appendChild(mnote);
   function applyMain(){var tv=$("todayView");if(!tv)return;if(mbar.parentNode!==tv)tv.appendChild(mbar);
-    var main=TD_ALL.filter(function(id){return MAIN.indexOf(id)>=0}).sort(function(a,b){return MAIN.indexOf(a)-MAIN.indexOf(b)}),rest=TD_ALL.filter(function(id){return MAIN.indexOf(id)<0&&!isHid(id)});
-    var css="#todayView>*{order:60}#td-warn,#td-top{order:0}#tdMoreBar{order:50}#todayView>.td-foot{order:99}";
-    main.forEach(function(id,i){css+="#"+id+"{order:"+(i+1)+"}"});
+    var LS=lists(),main=LS.main,rest=LS.rest;
+    var css="#todayView>*{order:60}#td-warn,#td-top{order:0}#tdMoreBar{order:50}#todayView>.td-foot{order:99}#todayView>#td-plan{order:-1}";
+    main.forEach(function(id,i){if(id!==ALWAYS)css+="#"+id+"{order:"+(i+1)+"}"});
     if(rest.length&&!moreOpen)css+=rest.map(function(id){return "#"+id}).join(",")+"{display:none!important}";
     tst.textContent=css;mbar.hidden=!rest.length;
-    mbtn.textContent=moreOpen?"收起更多 ▴":"更多（"+rest.length+"）▾";mbtn.title=rest.map(function(id){return nameOf(id)}).join("、");mbtn.setAttribute("aria-expanded",String(moreOpen))}
+    mbtn.textContent=moreOpen?"收起更多 ▴":"更多（"+rest.length+"）▾";mbtn.title=rest.map(function(id){return nameOf(id)}).join("、");mbtn.setAttribute("aria-expanded",String(moreOpen));
+    mnote.hidden=!(LS.auto&&rest.length);mnote.textContent="按你最近两周的点击排列，少用的收在这里"}
   function setMain(id,v){MAIN=MAIN.filter(function(x){return x!==id});if(v)MAIN.push(id);try{localStorage.setItem("td-main-v1",JSON.stringify(MAIN))}catch(e){}applyMain();renderBlocks()}
   applyMain();
   {var ah=applyHid;applyHid=function(){ah.apply(this,arguments);try{applyMain()}catch(e){}}}

@@ -441,3 +441,16 @@
 .pl-dnav .pl-btn{min-width:36px}
 .pl-dpick{font-size:.85rem;padding:4px 6px}
 #plan.pl-dayfirst .pl-range{display:none}
+/* 今天日程：时间在左边点一下就能改，下面一行直接加事情（12/12） */
+.td-plan .td-pck{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;cursor:pointer;min-height:42px}
+.td-plan button.t{flex:none;font:inherit;font-family:var(--numf,var(--mono));font-variant-numeric:tabular-nums;font-size:.8rem;color:var(--accent);background:var(--trough);border:0;border-radius:8px;padding:6px 8px;min-height:32px;min-width:4.4em;cursor:pointer;text-align:center}
+.td-plan span.t{min-width:4.4em;text-align:center}
+.td-plan.ed button.t{background:var(--accent);color:var(--on-accent,#fff)}
+.td-pedit{display:flex;flex-direction:column;gap:8px;padding:2px 0 12px}
+.td-pet{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.td-pedit input,.td-padd input{font:inherit;font-size:16px;min-height:40px;padding:6px 10px;border-radius:10px;min-width:0}
+.td-pedit input[type=text]{width:100%}
+.td-padd{display:flex;gap:8px;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+.td-padd input[type=time]{flex:none;width:7.6em}
+.td-padd input[type=text]{flex:1 1 auto}
+.td-padd .td-btn{flex:none;min-height:40px;padding:0 16px}

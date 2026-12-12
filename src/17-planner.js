@@ -701,9 +701,18 @@
     prune:function(k,keep){var l=state.days[k];if(!l)return;var n=l.length;state.days[k]=l.filter(function(i){return !(i.cutRef&&i.cutRef!=="plan"&&keep.indexOf(i.cutRef)<0);});if(state.days[k].length!==n){saveDay(k);renderCal();renderPanel();}}
   };
   window.__planRefresh=function(){try{renderCal();renderPanel();}catch(e){}};
-  window.__planToday=function(){return sorted(state.days[todayKey]||[]).map(function(i){return {id:i.id,label:label(i),start:i.start||"",end:i.end||"",done:!!i.done,note:i.note||"",check:i.check?{d:ckDone(i),n:i.check.length}:null,tpl:i.tpl||""};});};
+  window.__planToday=function(){return sorted(state.days[todayKey]||[]).map(function(i){return {id:i.id,label:label(i),cat:i.cat||"",name:i.name||"",start:i.start||"",end:i.end||"",done:!!i.done,note:i.note||"",check:i.check?{d:ckDone(i),n:i.check.length}:null,tpl:i.tpl||""};});};
   window.__planToggle=function(id,v){var it=(state.days[todayKey]||[]).filter(function(i){return i.id===id;})[0];if(!it)return;sel=todayKey;toggleDone(it,!!v);};
   window.__planMemo=function(){return memoCounts();};
+  // 首页直接改今天的日程：改时间/名称、加一项、删一项（删了可以撤销）
+  function todayChanged(){saveDay(todayKey);renderCal();renderPanel();try{window.__todayRender&&window.__todayRender();}catch(e){}}
+  function todayItem(id){return (state.days[todayKey]||[]).filter(function(i){return i.id===id;})[0];}
+  window.__planEdit=function(id,o){var it=todayItem(id);if(!it)return false;
+    if(o.start!=null)it.start=o.start;if(o.end!=null)it.end=o.end;if(o.name!=null&&it.cat==="other"&&o.name.trim())it.name=o.name.trim();todayChanged();return true;};
+  window.__planAdd=function(o){var n=(o.name||"").trim();if(!n)return null;var l=state.days[todayKey]||(state.days[todayKey]=[]);
+    var it={id:uid(),cat:"other",sub:"",name:n,note:"",done:false,start:o.start||"",end:o.end||""};l.push(it);todayChanged();return it.id;};
+  window.__planDel=function(id){var l=state.days[todayKey]||[],it=todayItem(id);if(!it)return null;var at=l.indexOf(it);state.days[todayKey]=l.filter(function(i){return i!==it;});todayChanged();
+    return function(){var m=state.days[todayKey]||(state.days[todayKey]=[]);m.splice(Math.min(at,m.length),0,it);todayChanged();};};
   window.__bk=window.__bk||{};
   window.__bk.plan={
     dump:function(){return JSON.parse(JSON.stringify(state));},
