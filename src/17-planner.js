@@ -617,7 +617,9 @@
     cnt.appendChild(document.createTextNode(mc.open?mc.open+" 项待办"+(mc.today?" · 今天到期 "+mc.today+" 项":""):"没有待办"));
     h.appendChild(cnt);box.appendChild(h);
     var f=el("form","pl-mform");f.noValidate=true;
-    var ti=el("input");ti.type="text";ti.id="plMemoText";ti.placeholder="写下要记住的事，比如：交房租、缴话费（可设每周、每月重复）";ti.maxLength=200;ti.value=memoDraft;ti.oninput=function(){memoDraft=ti.value;};
+    var ti=el("textarea");ti.rows=2;ti.id="plMemoText";ti.placeholder="写下要记住的事，比如：交房租、缴话费（可设每周、每月重复）";ti.maxLength=200;ti.value=memoDraft;var fit=function(){ti.style.height="auto";ti.style.height=Math.min(ti.scrollHeight+2,240)+"px";};ti.oninput=function(){memoDraft=ti.value;fit();};
+    ti.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(f.requestSubmit)f.requestSubmit();else f.onsubmit({preventDefault:function(){}});}};
+    setTimeout(fit,0);
     var di=el("input");di.type="date";di.id="plMemoDate";di.value=memoDue;di.setAttribute("aria-label","截止日期");di.onchange=function(){memoDue=di.value;renderMemos();};
     var tm=el("input");tm.type="time";tm.id="plMemoTime";tm.value=memoTime;tm.setAttribute("aria-label","时间");tm.onchange=function(){memoTime=tm.value;};
     var ab=el("button","pl-btn","添加");ab.type="submit";
