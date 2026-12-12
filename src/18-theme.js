@@ -26,14 +26,14 @@
     // 深色是低饱和的暗灰蓝底，字是浅灰，不用纯白纯黑
     const fz=`--glass:rgba(255,255,255,.15);--glass-strong:rgba(255,255,255,.15);--glass-2:rgba(255,255,255,.18);--glass-in:rgba(255,255,255,.22);--glass-bar:rgba(255,255,255,.15);--glass-bd:rgba(255,255,255,.5);--glass-edge:transparent;--glass-hi:rgba(255,255,255,.45);--glass-sheen:rgba(255,255,255,0);--paper:rgba(255,255,255,.3);--trough:rgba(255,255,255,.3);--line:hsl(${h} 18% 78% / .7);--ink:${c(h,22,24)};--muted:${c(h,10,44)};--accent:${c(h,32,40)};--accent-soft:rgba(255,255,255,.35);--accent-deep:${c(h,30,32)};--sh:hsl(${h} 30% 40% / .12);--bg:${c(h,26,90)};--bgbase:${c(h,26,90)};--fz1:${c(h,32,92)};--fz2:${c(h+35,26,90)};--fz3:${c(h-40,28,91)};--orb1:hsl(${h} 55% 78% / .55);--orb2:hsl(${h+50} 45% 82% / .5);--orb3:hsl(${h-50} 45% 82% / .45);`;
     const fzD=`--glass:rgba(255,255,255,.07);--glass-strong:rgba(255,255,255,.07);--glass-2:rgba(255,255,255,.08);--glass-in:rgba(255,255,255,.08);--glass-bar:rgba(255,255,255,.07);--glass-bd:rgba(255,255,255,.14);--glass-edge:transparent;--glass-hi:rgba(255,255,255,.1);--glass-sheen:rgba(255,255,255,0);--paper:rgba(255,255,255,.07);--trough:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--ink:hsl(${h} 12% 84%);--muted:hsl(${h} 8% 62%);--accent:${c(h,34,72)};--accent-soft:rgba(255,255,255,.08);--accent-deep:${c(h,25,32)};--sh:rgba(0,0,0,.25);--bg:${c(h,14,17)};--bgbase:${c(h,14,17)};--fz1:${c(h,16,17)};--fz2:${c(h+35,12,19)};--fz3:${c(h-40,14,18)};--orb1:hsl(${h} 30% 34% / .45);--orb2:hsl(${h+50} 24% 32% / .4);--orb3:hsl(${h-50} 24% 30% / .35);`;
-    // 简洁（12/12 起默认）：浅色是淡淡的主题色灰白底 + 纯白卡片 + 细线，没有玻璃、光斑和渐变；深色是近黑底 + 深灰卡片。主按钮实心主题色
-    const cl=`--bg:${c(h,18,96.5)};--bgbase:${c(h,18,96.5)};--paper:#fff;--ink:${c(h,22,15)};--muted:${c(h,9,44)};--line:${c(h,14,89)};--trough:${c(h,16,93)};--accent-soft:${c(h,Math.min(sa,65),95)};--sh:hsl(${h} 30% 20% / .07);--on-accent:#fff;--glass:var(--paper);--glass-strong:var(--paper);--glass-2:var(--paper);--glass-in:var(--paper);--glass-bar:var(--bg);--glass-bd:var(--line);--glass-edge:transparent;--glass-hi:transparent;--glass-sheen:transparent;`;
-    const clD=`--bg:${c(h,10,8)};--bgbase:${c(h,10,8)};--paper:${c(h,9,12.5)};--ink:${c(h,10,92)};--muted:${c(h,7,64)};--line:${c(h,8,20)};--trough:${c(h,9,16)};--accent-soft:${c(h,30,18)};--sh:rgba(0,0,0,.4);--on-accent:${c(h,20,10)};--glass:var(--paper);--glass-strong:var(--paper);--glass-2:var(--paper);--glass-in:var(--paper);--glass-bar:var(--bg);--glass-bd:var(--line);--glass-edge:transparent;--glass-hi:transparent;--glass-sheen:transparent;`;
+    // 包豪斯（12/12 起默认）：固定的红黄蓝三原色 + 黑色粗边框，不跟主题色走。浅色是灰白底白卡片黑字；深色是近黑底深灰卡片白边
+    const bh=`--bg:#F0F0F0;--bgbase:#F0F0F0;--paper:#FFFFFF;--ink:#121212;--muted:#4A4A4A;--line:#121212;--trough:#E6E6E6;--accent:#1040C0;--accent-soft:#F0C020;--accent-deep:#0A2A80;--sh:rgba(0,0,0,.18);--bh-sh:#121212;--on-accent:#fff;--bad:#D02020;--bad-soft:#FBE1E1;--gold:#9A6E00;--gold-soft:#FFF1BF;--calm:#1040C0;--calm-soft:#DDE6FF;--glass:var(--paper);--glass-strong:var(--paper);--glass-2:var(--paper);--glass-in:var(--paper);--glass-bar:var(--bg);--glass-bd:var(--line);--glass-edge:transparent;--glass-hi:transparent;--glass-sheen:transparent;`;
+    const bhD=`--bg:#121212;--bgbase:#121212;--paper:#1E1E1E;--ink:#F0F0F0;--muted:#B8B8B8;--line:#F0F0F0;--trough:#2A2A2A;--accent:#F0C020;--accent-soft:#F0C020;--accent-deep:#B08000;--sh:rgba(0,0,0,.5);--bh-sh:#5A5A5A;--on-accent:#121212;--bad:#FF5A4F;--bad-soft:#3A1818;--gold:#F0C020;--gold-soft:#3A3010;--calm:#7FA0FF;--calm-soft:#1A2440;--glass:var(--paper);--glass-strong:var(--paper);--glass-2:var(--paper);--glass-in:var(--paper);--glass-bar:var(--bg);--glass-bd:var(--line);--glass-edge:transparent;--glass-hi:transparent;--glass-sheen:transparent;`;
     st.textContent=`:root{${light}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${dark}}}:root[data-theme="dark"]{${dark}}`
       +`:root[data-look="neu"]{${light}${nu}}@media (prefers-color-scheme:dark){:root[data-look="neu"]{${dark}${nuD}}}`
       +`:root[data-look="frost"]{${light}${fz}}@media (prefers-color-scheme:dark){:root[data-look="frost"]{${dark}${fzD}}}`
-      +`:root[data-look="clean"]{${light}${cl}}@media (prefers-color-scheme:dark){:root[data-look="clean"]{${dark}${clD}}}`;
-    const m=document.getElementById("metaTheme");if(m){const lk=document.documentElement.dataset.look,dk=matchMedia("(prefers-color-scheme:dark)").matches;m.content=lk==="clean"?(dk?c(h,10,8):c(h,18,96.5)):lk==="neu"?(dk?"hsl(220 6% 23%)":"hsl(36 22% 89%)"):lk==="frost"?(dk?c(h,14,17):c(h,32,92)):c(h,Math.min(s,45),95)}
+      +`:root[data-look="bauhaus"]{${light}${bh}}@media (prefers-color-scheme:dark){:root[data-look="bauhaus"]{${dark}${bhD}}}`;
+    const m=document.getElementById("metaTheme");if(m){const lk=document.documentElement.dataset.look,dk=matchMedia("(prefers-color-scheme:dark)").matches;m.content=lk==="bauhaus"?(dk?"#121212":"#F0F0F0"):lk==="neu"?(dk?"hsl(220 6% 23%)":"hsl(36 22% 89%)"):lk==="frost"?(dk?c(h,14,17):c(h,32,92)):c(h,Math.min(s,45),95)}
     document.querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.c.toLowerCase()===hex.toLowerCase())));
     const ci=document.getElementById("customColor");if(ci)ci.value=hex;
   }
@@ -42,13 +42,13 @@
   if(box)PRESETS.forEach(([name,hex])=>{const b=document.createElement("button");b.type="button";b.className="sw";b.dataset.c=hex;b.style.background=hex;b.title=name;b.setAttribute("aria-label",name);b.onclick=()=>choose(hex);box.appendChild(b)});
   const ci=document.getElementById("customColor");
   if(ci)ci.addEventListener("input",e=>choose(e.target.value));
-  // 界面风格：简洁（默认）/ 液态玻璃 / 毛玻璃 / 新拟物，存在这台设备上；都跟系统深浅色走。
-  // 12/12 换默认：以前选过别的风格的设备也先切到「简洁」一次（ui-look-v 记一下），之后想换回去随时可以
-  const LK="ui-look",LOOKS=["clean","liquid","frost","neu"];
-  try{if(localStorage.getItem("ui-look-v")!=="2"){localStorage.setItem(LK,"clean");localStorage.setItem("ui-look-v","2")}}catch(e){}
-  function look(){try{const v=localStorage.getItem(LK);return LOOKS.includes(v)?v:"clean"}catch(e){return "clean"}}
+  // 界面风格：包豪斯（默认）/ 液态玻璃 / 毛玻璃 / 新拟物，存在这台设备上；都跟系统深浅色走。
+  // 12/12 换默认：以前选过别的风格的设备也先切到「包豪斯」一次（ui-look-v 记一下），之后想换回去随时可以
+  const LK="ui-look",LOOKS=["bauhaus","liquid","frost","neu"];
+  try{if(localStorage.getItem("ui-look-v")!=="3"){localStorage.setItem(LK,"bauhaus");localStorage.setItem("ui-look-v","3")}}catch(e){}
+  function look(){try{const v=localStorage.getItem(LK);return LOOKS.includes(v)?v:"bauhaus"}catch(e){return "bauhaus"}}
   function setLook(v){const r=document.documentElement;
-    if(v==="neu"||v==="frost"||v==="clean")r.dataset.look=v;else delete r.dataset.look;r.removeAttribute("data-theme");
+    if(v==="neu"||v==="frost"||v==="bauhaus")r.dataset.look=v;else delete r.dataset.look;r.removeAttribute("data-theme");
     document.querySelectorAll("#lookRow button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.look===v)));apply(get())}
   document.querySelectorAll("#lookRow button").forEach(b=>b.onclick=()=>{try{localStorage.setItem(LK,b.dataset.look)}catch(e){}setLook(b.dataset.look)});
   window.__look={get:look,set:v=>{try{localStorage.setItem(LK,v)}catch(e){}setLook(v)}};

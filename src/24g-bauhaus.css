@@ -1,0 +1,111 @@
+/* ---- 包豪斯（bauhaus，12/12 起默认）：设置 › 主题颜色 › 界面风格。<html data-look="bauhaus">
+   红黄蓝三原色 + 黑色粗边框 + 直角 + 错位实心阴影；首页大卡是蓝色色块，角上一个黄色圆和一个红色三角；
+   选中的小块是黄底黑字，主按钮是红底白字。颜色固定，不跟主题色走。颜色变量在 18-theme.js 的 bh / bhD。
+   放在最后一个样式文件，才能盖过前面几套外观。 */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap");
+:root[data-look="bauhaus"]{--gblur:none;--gblur-s:none;--display:var(--body);--numf:"Outfit",var(--body);--bh-red:#D02020;--bh-blue:#1040C0;--bh-yellow:#F0C020;--bh-on-y:#121212;
+  --bh-b:2px solid var(--line);--bh-s:4px 4px 0 var(--bh-sh);--bh-s2:3px 3px 0 var(--bh-sh);background:var(--bg)}
+:root[data-look="bauhaus"] body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+:root[data-look="bauhaus"] body::before{display:none}
+:root[data-look="bauhaus"] :is(h1,h2,h3,h4){font-family:"Outfit",var(--body);font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+:root[data-look="bauhaus"] h1{font-size:1.6rem;line-height:1.1}
+:root[data-look="bauhaus"] :is(b,strong){font-weight:700}
+
+/* 大面：白卡片、黑粗边、直角、错位阴影 */
+:root[data-look="bauhaus"] :is(.card,.td-card,#cut .panel,.pl-memo,.pl-panel,.ov-row,.sheet-box,.pl-ym){
+  background:var(--paper)!important;border:var(--bh-b)!important;border-radius:0!important;color:var(--ink);
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:var(--bh-s)!important}
+:root[data-look="bauhaus"] .sheet-box{box-shadow:8px 8px 0 var(--bh-sh)!important}
+/* 卡片标题前面一个红色小方块 */
+:root[data-look="bauhaus"] .td-h>b::before,:root[data-look="bauhaus"] .card>h2::before{content:"";display:inline-block;width:.62em;height:.62em;background:var(--bh-red);margin-right:.45em;vertical-align:.06em}
+/* 今天日程：顶上一条黄色粗边 */
+:root[data-look="bauhaus"] #td-plan{border-top:8px solid var(--bh-yellow)!important}
+
+/* 吸顶的目录和月份条 */
+:root[data-look="bauhaus"] :is(.toc,.pl-mnav){background:var(--bg)!important;border:var(--bh-b)!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+
+/* 首页大卡和存折：蓝色色块，白字，角上黄圆和红三角 */
+:root[data-look="bauhaus"] :is(.ledger,.td-hero){color:#fff!important;border:var(--bh-b)!important;border-radius:0!important;box-shadow:var(--bh-s)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  background:radial-gradient(circle at 100% 0,var(--bh-yellow) 0 44px,transparent 45px),
+    linear-gradient(135deg,transparent calc(100% - 40px),var(--bh-red) calc(100% - 40px)),var(--bh-blue)!important}
+:root[data-look="bauhaus"] :is(.ledger,.td-hero)::before,:root[data-look="bauhaus"] :is(.ledger,.td-hero)::after{display:none}
+:root[data-look="bauhaus"] :is(.ledger,.td-hero) *{color:inherit;border-color:rgba(255,255,255,.5)}
+:root[data-look="bauhaus"] :is(.ledger,.td-hero) :is(small,.sub,.hm-k,.hm-sub,.hm-time){color:rgba(255,255,255,.88);opacity:1}
+:root[data-look="bauhaus"] .td-home .hm-big{font-family:"Outfit",var(--body);font-weight:800}
+:root[data-look="bauhaus"] .td-home .hm-line{background:rgba(255,255,255,.55);opacity:1}
+:root[data-look="bauhaus"] .td-home .hm-bar{background:rgba(255,255,255,.25);border-radius:0;border:2px solid #fff;height:12px}
+:root[data-look="bauhaus"] .td-home .hm-bar i{background:var(--bh-yellow);border-radius:0}
+:root[data-look="bauhaus"] .td-home .hm-bar.over i{background:var(--bh-red)}
+:root[data-look="bauhaus"] .td-home .hm-done{background:var(--bh-yellow);color:var(--bh-on-y)!important;border:2px solid #121212;border-radius:0;box-shadow:2px 2px 0 #121212}
+:root[data-look="bauhaus"] .money2>div{border-top-color:rgba(255,255,255,.5)}
+:root[data-look="bauhaus"] .ledger .save-row{background:var(--paper);color:var(--ink)!important;border:var(--bh-b);border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-look="bauhaus"] .ledger .save-row *{color:var(--ink)}
+
+/* 按钮：白底黑粗边，直角，错位阴影；按下去阴影消失、按钮往右下沉 */
+:root[data-look="bauhaus"] :is(.btn,.td-btn,.pl-btn,.ord-btn,.cy-nb,.toc button,.look-row button,.pl-sbtn,.pl-subs button,.todayfab,.totop){
+  background:var(--paper)!important;background-image:none!important;border:var(--bh-b)!important;border-radius:0!important;box-shadow:var(--bh-s2)!important;color:var(--ink);font-weight:700;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-look="bauhaus"] .fold>:first-child::after{background:var(--paper);border:var(--bh-b);border-radius:0;box-shadow:none}
+/* 小格子、标签、列表行：浅灰底 + 黑细边，直角 */
+:root[data-look="bauhaus"] :is(.tile,.gtoggle,.td-chipw,.td-fitem,.chip,.cy-chip,.pl-tc,.pl-day,.pay-row,.pl-info,.pl-sum,.pl-cd,.md-tag,.exp-cat,.pl-tplw,.exp-out){
+  background:var(--trough)!important;background-image:none!important;border:2px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;color:var(--ink)}
+:root[data-look="bauhaus"] .td-chipw .td-chip{background:transparent!important;box-shadow:none!important;border:0!important}
+
+/* 选中的小块：黄底黑字 */
+:root[data-look="bauhaus"] :is(.tile,.gtoggle,.td-chipw,.chip,.cy-chip,.pl-tc,.btn,.td-btn,.pl-btn,.toc button,.md-tag,.look-row button,.pl-sbtn,.pl-subs button,.exp-cat,.pl-goalr span):is([aria-pressed="true"],[aria-expanded="true"],.pl-on,.on){
+  background:var(--bh-yellow)!important;color:var(--bh-on-y)!important;border-color:var(--line)!important;font-weight:700}
+:root[data-look="bauhaus"] .td-chipw.on *{color:var(--bh-on-y)!important}
+:root[data-look="bauhaus"] .td-chipw.bad.on{background:var(--bh-red)!important;color:#fff!important}
+:root[data-look="bauhaus"] .td-chipw.bad.on *{color:#fff!important}
+
+/* 标签栏和分段按钮：黑框一排格子，选中的是蓝底白字 */
+:root[data-look="bauhaus"] :is(.tabs,.seg,.cy-seg,.wdseg,.goalseg,.pl-pane){background:var(--paper)!important;border:var(--bh-b)!important;border-radius:0!important;box-shadow:var(--bh-s2)!important;padding:0!important;gap:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:hidden}
+:root[data-look="bauhaus"] :is(.tabs,.seg,.cy-seg,.wdseg,.goalseg,.pl-pane) button,:root[data-look="bauhaus"] .pl-pbtn{
+  background:transparent!important;background-image:none!important;border:0!important;border-right:2px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;color:var(--ink);font-weight:700}
+:root[data-look="bauhaus"] :is(.tabs,.seg,.cy-seg,.wdseg,.goalseg,.pl-pane) button:last-child{border-right:0!important}
+:root[data-look="bauhaus"] :is(.tabs,.seg,.cy-seg,.wdseg,.goalseg,.pl-pane) button:is([aria-pressed="true"],[aria-selected="true"]),:root[data-look="bauhaus"] .pl-pbtn[aria-selected=true],
+:root[data-look="bauhaus"] #cut .wdseg button[aria-pressed="true"]{background:var(--bh-blue)!important;color:#fff!important}
+
+/* 主按钮：红底白字 */
+:root[data-look="bauhaus"] :is(.btn.primary,#cut button.primary,.ord-btn.primary,.save-row .btn,.cy-btn){
+  background:var(--bh-red)!important;background-image:none!important;color:#fff!important;border:var(--bh-b)!important;border-radius:0!important;
+  box-shadow:var(--bh-s2)!important;text-shadow:none!important;font-weight:800}
+/* 「＋」大按钮：红色圆（包豪斯的圆） */
+:root[data-look="bauhaus"] .qk-fab{background:var(--bh-red)!important;color:#fff!important;border:var(--bh-b)!important;box-shadow:var(--bh-s)!important;font-family:"Outfit",var(--body)}
+
+/* 按下：往右下沉，阴影消失 */
+:root[data-look="bauhaus"] :is(.btn,.td-btn,.pl-btn,.ord-btn,.cy-nb,.toc button,.look-row button,.pl-sbtn,.pl-subs button,.cy-btn,.todayfab,.totop):active:not(:disabled){transform:translate(3px,3px)!important;box-shadow:none!important}
+:root[data-look="bauhaus"] :is(.tile,.gtoggle,.td-fitem,.chip,.cy-chip,.pl-tc,.pl-day,.pay-row,.md-tag,.exp-cat,.ov-row):active{transform:translate(2px,2px);box-shadow:none!important}
+:root[data-look="bauhaus"] .qk-fab:active{transform:translateX(-50%) translate(3px,3px)!important;box-shadow:none!important}
+:root[data-look="bauhaus"] :is(.btn,.td-btn,.pl-btn,.ord-btn,.tile,.chip,.td-fitem,.exp-cat,.qk-fab,.ov-row){transition:transform .08s ease,box-shadow .08s ease}
+
+/* 不能点的按钮：灰底灰字，没有阴影 */
+:root[data-look="bauhaus"] :is(.btn,.cy-nb,.td-btn,.pl-btn,.ord-btn,.save-row .btn,.cy-btn):disabled{background:var(--trough)!important;color:var(--muted)!important;box-shadow:none!important;cursor:not-allowed}
+
+/* 输入框：白底黑粗边，直角 */
+:root[data-look="bauhaus"] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),select,textarea){
+  background:var(--paper)!important;border:var(--bh-b)!important;border-radius:0!important;box-shadow:none!important;color:var(--ink)}
+:root[data-look="bauhaus"] :is(input,select,textarea):focus-visible{outline:3px solid var(--bh-yellow);outline-offset:0}
+:root[data-look="bauhaus"] ::placeholder{color:var(--muted);opacity:.9}
+:root[data-look="bauhaus"] :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--bh-blue)}
+
+/* 进度条：黑框直角，蓝色填充 */
+:root[data-look="bauhaus"] :is(.td-bar,.bar,.exp-bbar,.gm-bar){background:var(--paper)!important;border:2px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
+:root[data-look="bauhaus"] :is(.td-bar,.bar,.exp-bbar,.gm-bar) i{background:var(--bh-blue)!important;border-radius:0!important}
+
+/* 今天日程：时间是黄色小方块，正在改的是蓝色 */
+:root[data-look="bauhaus"] .td-plan button.t{background:var(--bh-yellow);color:var(--bh-on-y);border:2px solid var(--line);border-radius:0;font-family:"Outfit",var(--body);font-weight:700}
+:root[data-look="bauhaus"] .td-plan.ed button.t{background:var(--bh-blue);color:#fff}
+:root[data-look="bauhaus"] .td-plan{border-top:2px solid var(--line)}
+
+/* 提示条：黑底白字直角 */
+:root[data-look="bauhaus"] :is(.toast,.pl-toast){background:#121212!important;color:#fff!important;border:2px solid var(--bh-yellow)!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:var(--bh-s2)!important}
+
+/* 链接、数字 */
+:root[data-look="bauhaus"] :is(a,.pl-link){color:var(--accent);font-weight:700}
+:root[data-look="bauhaus"] .sw{border-radius:50%}
+@media (prefers-reduced-motion:reduce){:root[data-look="bauhaus"] *{transition-duration:0s!important}}
