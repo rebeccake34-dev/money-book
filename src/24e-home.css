@@ -50,17 +50,5 @@ html #qkSheet #qkAmt{width:auto!important;flex:1;min-width:0;border:0!important;
 .qk-more button[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.qk-fab{transition:none}}
 /* 新拟物：和背景同色鼓起，强调色只给主按钮和关键数字 */
-html[data-look="neu"] .td-home .hm-big,html[data-look="neu"] .td-home .hm-title{color:var(--accent)!important}
-html[data-look="neu"] .td-home .hm-done{background:var(--bg)!important;box-shadow:var(--nu-sm)!important;color:var(--accent)!important}
-html[data-look="neu"] .td-home .hm-done:active{box-shadow:var(--nu-in)!important}
-html[data-look="neu"] .td-home .hm-bar{background:var(--bg);box-shadow:var(--nu-in-s)}
-html[data-look="neu"] .td-home .hm-bar i{background:var(--accent)}
-html[data-look="neu"] .td-home .hm-bar.over i{background:var(--bad,#b5614f)}
-html[data-look="neu"] .td-home .hm-line{background:var(--line);opacity:1}
-html[data-look="neu"] .qk-fab,html[data-look="neu"] .qk-save{background:var(--accent)!important;color:var(--bg)!important;box-shadow:var(--nu-sm)!important}
-html[data-look="neu"] .qk-fab:active,html[data-look="neu"] .qk-save:active{box-shadow:var(--nu-in)!important}
-html[data-look="neu"] .qk-amt,html[data-look="neu"] .qk-note{background:var(--bg)!important;border:0!important;box-shadow:var(--nu-in-s)!important}
-html[data-look="neu"] .qk-cats button,html[data-look="neu"] .qk-more button{background:var(--bg)!important;border:0!important;box-shadow:var(--nu-sm)!important}
-html[data-look="neu"] .qk-cats button[aria-pressed="true"]{box-shadow:var(--nu-in)!important;color:var(--accent)!important}
 
 html[data-look] .qk-save:disabled{background:var(--trough,var(--line))!important;background-image:none!important;color:var(--muted)!important;box-shadow:none!important;cursor:not-allowed}
