@@ -1,0 +1,50 @@
+/* 12/13：备忘编辑、长文字展开、清单、置顶、标签、撤销；一周日程；连续几天的事 */
+#plan.pl-weekhide #plWeek{display:none}
+.pl-mt.pl-mclamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.pl-mmore{align-self:flex-start;padding:2px 0;font-size:.78rem}
+.pl-mi.pl-pin{box-shadow:inset 0 0 0 1px var(--accent-soft)}
+.pl-pintag{font-size:.7rem;border-radius:999px;padding:0 7px;background:var(--ink);color:var(--bg);font-weight:600}
+.pl-mtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.pl-mtag{font:inherit;font-size:.72rem;line-height:1.5;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;min-height:24px}
+.pl-mtag.pl-on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.pl-mfilter{margin-top:0}
+.pl-mtagin{flex:1 1 120px;min-width:0;font-size:.85rem;padding:6px 8px}
+.pl-mck{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.pl-mcki{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;line-height:1.4;cursor:pointer;padding:2px 0}
+.pl-mcki input[type=checkbox]{margin-top:2px!important;flex:none}
+.pl-mcki.pl-mdone span{text-decoration:line-through;opacity:.55}
+.pl-mi.pl-mdone .pl-mcki span{opacity:.55}
+.pl-mi:has(.pl-medit)>div:nth-child(2){grid-column:2/-1}
+.pl-medit{display:flex;flex-direction:column;gap:8px}
+.pl-medit textarea{width:100%;min-height:4.5em;resize:vertical;font:inherit;font-size:16px;line-height:1.45;padding:8px 10px}
+.pl-medit input[type=text]{width:100%;font-size:16px;padding:6px 8px}
+.pl-mer{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pl-mer input[type=text]{flex:1 1 160px;width:auto}
+.pl-mer select,.pl-mer input[type=date],.pl-mer input[type=time]{font-size:.85rem;padding:6px 8px;width:auto}
+.pl-meitems{display:flex;flex-direction:column;gap:4px}
+.pl-meitems>.pl-lbl{margin:0}
+.pl-tundo{margin-left:12px;font:inherit;font-weight:700;background:transparent;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:4px 2px;min-height:28px}
+.pl-toast{pointer-events:auto}
+/* 连续几天的事：日历格子里左右平头，像一段横条 */
+.pl-chip.pl-span{border-radius:3px;font-style:normal}
+.pl-chip.pl-span.pl-span1{border-top-left-radius:9px;border-bottom-left-radius:9px}
+.pl-chip.pl-span.pl-spanN{border-top-right-radius:9px;border-bottom-right-radius:9px}
+.pl-mi.pl-mspan{border-left-style:double}
+/* 一周日程 */
+.pl-wkh .pl-row{display:flex;gap:6px;align-items:center}
+.pl-wkh .pl-btn{padding:3px 10px;min-width:34px}
+.pl-wkd{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;background:var(--bg);border-left:4px solid var(--line)}
+.pl-wkd.pl-wktoday{border-left-color:var(--accent)}
+.pl-wkd.pl-wkpast{opacity:.7}
+.pl-wkdh{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;font:inherit;background:transparent;border:0;padding:2px 0;color:var(--ink);cursor:pointer;min-height:28px}
+.pl-wkdh b{font-size:.98rem}
+.pl-wkdh span{font-size:.8rem;color:var(--muted)}
+.pl-wkdh .pl-wkn{margin-left:auto;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pl-wkl{display:flex;flex-direction:column;gap:2px}
+.pl-wki{display:grid;grid-template-columns:auto 5.6em minmax(0,1fr);gap:8px;align-items:center;font-size:.9rem;padding:3px 0;border-left:3px solid hsl(var(--h,210) 55% 55%);padding-left:8px}
+.pl-wki.pl-wkm{grid-template-columns:5.6em minmax(0,1fr);padding-left:33px;border-left-color:hsl(45 70% 50%)}
+.pl-wki input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.pl-wkt{font-family:var(--mono);font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pl-wkx{overflow-wrap:anywhere}
+.pl-wki.pl-done .pl-wkx{text-decoration:line-through;opacity:.55}
+.pl-wkl .pl-empty{margin:0;font-size:.82rem;color:var(--muted)}

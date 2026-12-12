@@ -50,7 +50,7 @@
   var state={shortcuts:null,shortV:0,days:{},memos:[],lines:null,sop:{prep:{}}};
   try{var c=JSON.parse(localStorage.getItem(LKEY)||"null");if(c&&c.days){state.days=c.days;state.shortcuts=c.shortcuts||null;state.memos=c.memos||[];state.lines=c.lines||null;state.shortV=c.shortV||0;state.sop=c.sop&&c.sop.prep?c.sop:{prep:{}};}}catch(e){}
   var sel=todayKey,openCat=null,editMode=false,addingShortcut=false;
-  var pendStart="",pendEnd="",paneMode="view",editId=null,pendLine=null;
+  var pendStart="",pendEnd="",paneMode="view",editId=null,pendLine=null,pendRep="",pendUntil="";
   // ---- 主线：每条线每周计划几小时；计划项可以归到某条主线，完成时记实际用时 ----
   var LDEF=[
     {id:"ln1",name:"学习",kind:"project",hrs:6,next:"",h:215,cats:["study","revise"]},
@@ -140,6 +140,7 @@
       cal.appendChild(row);
       d.setDate(d.getDate()+7);
     }
+    renderWeek();
     try{window.__overview&&window.__overview();}catch(e){}
   }
   function renderYear(){
@@ -186,8 +187,9 @@
       var ch=el("span","pl-chip"+(it.done?" pl-done":""));ch.style.setProperty("--h",hueOf(it.cat));
       ch.appendChild(el("i","pl-dot"));ch.appendChild(el("span","pl-t",(it.start?it.start+" ":"")+label(it)));chips.appendChild(ch);
     });
-    memosOn(k).filter(function(m){return !items.some(function(i){return i.memo===m.id;});}).forEach(function(m){var ch=el("span","pl-chip pl-mchip"+((m.rep?occDone(m,k):m.done)?" pl-done":""));ch.style.setProperty("--h",45);
-      ch.appendChild(el("span","pl-t",(m.rep?REP[m.rep]+" · ":"备忘 · ")+(m.time?m.time+" ":"")+m.text));chips.appendChild(ch);});
+    memosOn(k).filter(function(m){return !items.some(function(i){return i.memo===m.id;});}).forEach(function(m){var sp=!m.rep&&spanEnd(m)!==m.due,pos=sp?Math.round((parse(k)-parse(m.due))/864e5)+1:0,n=sp?spanDays(m):0;
+      var ch=el("span","pl-chip pl-mchip"+(sp?" pl-span"+(pos===1?" pl-span1":"")+(pos===n?" pl-spanN":""):"")+((m.rep?occDone(m,k):m.done)?" pl-done":""));ch.style.setProperty("--h",45);
+      ch.appendChild(el("span","pl-t",sp?(pos===1?(m.time?m.time+" ":"")+mtitle(m)+" · "+n+"天":"↳ "+mtitle(m)+"（"+pos+"/"+n+"）"):(m.rep?REP[m.rep]+" · ":"备忘 · ")+(m.time?m.time+" ":"")+mtitle(m)));chips.appendChild(ch);});
     card.appendChild(chips);
     return card;
   }
@@ -196,7 +198,7 @@
   function select(k){if(k!==sel)paneMode=(state.days[k]||[]).length||memosOn(k).length?"view":"add";sel=k;var d=parse(k);viewY=d.getFullYear();viewM=d.getMonth();renderCal();renderPanel();if(calOpen)panel.classList.add("pl-open");}
   // ---- 打开日常计划默认只显示当天（时间轴 + 添加计划）；月历、备忘录收在顶部按钮里 ----
   var calOpen=false,memoOpen=false;
-  function applyMode(){var p=$("plan");p.classList.toggle("pl-dayfirst",!calOpen);p.classList.toggle("pl-memohide",!memoOpen);
+  function applyMode(){var p=$("plan");p.classList.toggle("pl-dayfirst",!calOpen);p.classList.toggle("pl-memohide",!memoOpen);p.classList.toggle("pl-weekhide",!weekOpen);var wb=$("plWeekBtn");if(wb){wb.textContent=weekOpen?"收起一周":"一周";wb.setAttribute("aria-expanded",String(weekOpen));}
     var cb=$("plCalBtn"),mb=$("plMemoBtn");if(cb){cb.textContent=calOpen?"收起月历":"月历";cb.setAttribute("aria-expanded",String(calOpen));}
     if(mb)mb.setAttribute("aria-expanded",String(memoOpen));if(!calOpen)panel.classList.remove("pl-open");}
   function memoBtnText(){var mb=$("plMemoBtn");if(!mb)return;var mc=memoCounts();mb.textContent=memoOpen?"收起备忘录":"备忘录"+(mc.over?"（过期 "+mc.over+"）":mc.today?"（今天 "+mc.today+"）":"");}
@@ -205,6 +207,7 @@
   function panelTop(){setTimeout(function(){var t=$("plan");if(t&&!t.hidden){var y=t.getBoundingClientRect().top+window.scrollY-12;if(window.scrollY>y)window.scrollTo({top:Math.max(0,y)});}},30);}
   $("plCalBtn").onclick=function(){openCal(!calOpen);};
   $("plMemoBtn").onclick=function(){openMemo(!memoOpen);};
+  $("plWeekBtn").onclick=function(){weekOpen=!weekOpen;weekOff=0;applyMode();renderWeek();if(weekOpen){var w=$("plWeek");if(w)setTimeout(function(){w.scrollIntoView({block:"start",behavior:"smooth"});},30);}};
   window.__planOpenCal=function(v,year){if(year){viewMode="year";}else if(v)viewMode="month";openCal(v!==false);};
   window.__planOpenMemo=function(){openMemo(true);};
 
@@ -214,6 +217,11 @@
     var l=state.days[sel]||(state.days[sel]=[]);
     var it={id:uid(),cat:cat,sub:sub||"",name:name||"",note:"",done:false,start:pendStart||"",end:pendStart?(pendEnd||""):""};
     var ln=pendLine!=null?pendLine:autoLine(cat);if(ln)it.line=ln;
+    if(pendRep){var u=pendUntil&&pendUntil>sel?pendUntil:addD(sel,27);if(u>ymd(end))u=ymd(end);var sid=uid(),n=0,r=pendRep;
+      it.series=sid;it.srep=r;
+      eachOcc({start:sel,rep:r,until:u},function(k){if(n>=400)return false;var c=k===sel?it:JSON.parse(JSON.stringify(it));if(k!==sel)c.id=uid();
+        (state.days[k]||(state.days[k]=[])).push(c);saveDay(k);n++;});
+      pendRep="";renderCal();renderPanel();var d1=parse(u);toast("已添加「"+label(it)+"」"+REP[r]+"重复，到 "+(d1.getMonth()+1)+"月"+d1.getDate()+"日，共 "+n+" 次");return;}
     l.push(it);saveDay(sel);renderCal();renderPanel();
     var d=parse(sel),lo=it.line&&lineOf(it.line);toast("已添加「"+label(it)+"」到 "+(d.getMonth()+1)+"月"+d.getDate()+"日"+(it.start?" "+fmtRange(it):"")+(lo?" · 主线："+lo.name:""));
   }
@@ -286,7 +294,7 @@
     if(sel<=todayKey)panel.appendChild(memoryBox(sel));
     var dm=memosOn(sel).map(function(m){return [m,m.rep?sel:null];});
     if(sel===todayKey)state.memos.forEach(function(m){if(m.done)return;
-      if(m.rep){var st=repState(m);if(st.diff<0)dm.push([m,st.cur]);}else if(m.due&&m.due<todayKey)dm.push([m,null]);});
+      if(m.rep){var st=repState(m);if(st.diff<0&&!st.ended)dm.push([m,st.cur]);}else if(m.due&&spanEnd(m)<todayKey)dm.push([m,null]);});
     if(dm.length){var mb=el("div");mb.appendChild(el("p","pl-lbl",sel===todayKey?"今天要处理的备忘":"这天到期的备忘"));
       var ml=el("div","pl-mlist");dm.forEach(function(p){ml.appendChild(memoRow(p[0],p[1]));});mb.appendChild(ml);panel.appendChild(mb);}
 
@@ -310,7 +318,7 @@
         ch.title="点一下调整时间";ch.onclick=function(e){e.stopPropagation();editId=it.id;renderPanel();setTimeout(function(){var r=panel.querySelector("#plcb-"+CSS.escape(it.id));if(r)r.closest(".pl-item").scrollIntoView({block:"nearest",behavior:"smooth"});},30);};
         box.appendChild(ch);
       });
-      memosOn(sel).forEach(function(m){if(!m.time||Math.floor(toMin(m.time)/60)!==h)return;var ch=el("span","pl-chip pl-mchip");ch.style.setProperty("--h",45);ch.appendChild(el("span","pl-t",m.time+" "+m.text));box.appendChild(ch);});
+      memosOn(sel).forEach(function(m){if(!m.time||(!m.rep&&m.due!==sel)||Math.floor(toMin(m.time)/60)!==h)return;var ch=el("span","pl-chip pl-mchip");ch.style.setProperty("--h",45);ch.appendChild(el("span","pl-t",m.time+" "+mtitle(m)));box.appendChild(ch);});
       if(!box.childNodes.length)box.appendChild(el("span","pl-plus","＋"));
       r.appendChild(box);
       var pick=function(){pendStart=hs;pendEnd=he;paneMode="add";renderPanel();toast("时间设为 "+hs+"–"+he+"，点一个快捷键就加进去");};
@@ -330,6 +338,13 @@
       var cb=el("input");cb.type="checkbox";cb.checked=!!it.done;cb.id="plcb-"+it.id;cb.setAttribute("aria-label","完成 "+label(it));
       cb.onchange=function(){toggleDone(it,cb.checked);};
       var mid=el("div");mid.appendChild(el("div","pl-name",label(it)));
+      if(it.series){var sr=el("div","pl-lrow");sr.appendChild(el("span","pl-reptag",(REP[it.srep]||"重复")));
+        var later=[];Object.keys(state.days).forEach(function(k){if(k>=sel)(state.days[k]||[]).forEach(function(y){if(y.series===it.series&&!y.done)later.push([k,y]);});});
+        sr.appendChild(el("span","note","这一组还有 "+later.length+" 天没完成"));
+        if(later.length>1)sr.appendChild(btn("pl-link","删掉这天和以后的重复",function(){var snap={};later.forEach(function(p){if(!snap[p[0]])snap[p[0]]=(state.days[p[0]]||[]).slice();});
+          later.forEach(function(p){state.days[p[0]]=(state.days[p[0]]||[]).filter(function(y){return y!==p[1];});saveDay(p[0]);});renderCal();renderPanel();
+          toastUndo("已删掉 "+later.length+" 天的「"+label(it)+"」",function(){Object.keys(snap).forEach(function(k){state.days[k]=snap[k];saveDay(k);});renderCal();renderPanel();toast("已恢复");});}));
+        mid.appendChild(sr);}
       var itm=el("div","pl-itime");
       var tbtn=btn("pl-tbtn"+(editId===it.id?" pl-on":""),(it.start?fmtRange(it):"不定时")+"  ✎ 调整时间",function(){editId=editId===it.id?null:it.id;renderPanel();});
       tbtn.setAttribute("aria-expanded",String(editId===it.id));itm.appendChild(tbtn);
@@ -353,7 +368,8 @@
         var cc=choreCands(sel).filter(function(x){return x.chore===it.chore;})[0];if(cc)cw.appendChild(el("span","note",cc.why));mid.appendChild(cw);}
       if(it.sync&&it.sync.msg)mid.appendChild(el("div","pl-sync","已同步："+it.sync.msg));
       if(isMonthReview(it))mid.appendChild(summaryBox(sel));
-      var x=btn("pl-del","✕",function(){if(it.done&&it.sync)syncOff(it,sel);state.days[sel]=(state.days[sel]||[]).filter(function(y){return y.id!==it.id;});saveDay(sel);renderCal();renderPanel();});
+      var x=btn("pl-del","✕",function(){var k0=sel,before=(state.days[k0]||[]).slice(),synced=it.done&&it.sync;if(synced)syncOff(it,k0);state.days[k0]=(state.days[k0]||[]).filter(function(y){return y.id!==it.id;});saveDay(k0);renderCal();renderPanel();
+        if(synced)toast("已删除「"+label(it)+"」");else toastUndo("已删除「"+label(it)+"」",function(){state.days[k0]=before;saveDay(k0);renderCal();renderPanel();toast("已恢复「"+label(it)+"」");});});
       x.setAttribute("aria-label","删除 "+label(it));
       row.appendChild(cb);row.appendChild(mid);row.appendChild(x);list.appendChild(row);
     });
@@ -376,6 +392,14 @@
     [["","不选"]].concat(lineList().filter(function(l){return l.kind!=="parked";}).concat(lineList().filter(function(l){return l.kind==="parked";})).map(function(l){return [l.id,l.name];})).forEach(function(p){
       var on=pendLine===p[0];var b=btn("pl-tc"+(on?" pl-on":""),p[1],function(){pendLine=pendLine===p[0]?null:p[0];renderPanel();});b.setAttribute("aria-pressed",String(on));lch.appendChild(b);});
     lq.appendChild(lch);panel.appendChild(lq);
+    // 重复：一次加好几天（每天 / 工作日 / 每周 / 每两周 / 每月），到哪天为止
+    var rq=el("div","pl-tq");rq.appendChild(el("span","pl-lbl","重复"));var rch=el("div","pl-tchips");rch.setAttribute("role","group");rch.setAttribute("aria-label","重复");
+    REPS.forEach(function(p){var on=pendRep===p[0];var b=btn("pl-tc"+(on?" pl-on":""),p[1],function(){pendRep=p[0];if(pendRep&&(!pendUntil||pendUntil<=sel))pendUntil=addD(sel,27);renderPanel();});b.setAttribute("aria-pressed",String(on));rch.appendChild(b);});
+    rq.appendChild(rch);
+    if(pendRep){var ub=el("div","pl-timebar"),ui=el("input");ui.type="date";ui.id="plRepUntil";ui.min=addD(sel,1);ui.max=ymd(end);ui.value=pendUntil;ui.setAttribute("aria-label","重复到哪天");
+      ui.onchange=function(){pendUntil=ui.value;};ub.appendChild(el("span","note","重复到"));ub.appendChild(ui);
+      ub.appendChild(el("span","note","（下面点一个快捷键，就会加到这段时间里每个「"+REP[pendRep]+"」）"));rq.appendChild(ub);}
+    panel.appendChild(rq);
 
     // shortcuts
     var sec=el("div");sec.appendChild(el("p","pl-lbl","点快捷键添加 · 点开可选细项"));
@@ -526,40 +550,129 @@
     return out;
   }
   // ---- 备忘录 ----
-  var memoDue="",memoTime="",memoDraft="",memoRep="";
-  var REP={day:"每天",week:"每周","2week":"每两周",month:"每月"};
+  // 12/13 起：备忘可以点「编辑」改字、日期、重复和清单，删了能撤销；能写长文字（最多 5000 字），每行用 - 开头会变成可以打勾的清单；
+  // 可以置顶、加标签（#学习 这样），上面按标签筛选；重复多了「工作日」和「重复到哪天」；不重复的备忘可以设结束日期，变成连着几天的事（旅行、考试周）。
+  var memoListing=false,memoDue="",memoTime="",memoDraft="",memoRep="",memoEnd="",memoUntil="",memoEdit=null,memoTag="",memoOpenTxt={};
+  var REP={day:"每天",wd:"工作日",week:"每周","2week":"每两周",month:"每月"};
+  var REPS=[["","不重复"],["day","每天"],["wd","工作日"],["week","每周"],["2week","每两周"],["month","每月"]];
   function stepFrom(a,r,n){var d=parse(a);if(r==="month"){var day=d.getDate(),x=new Date(d.getFullYear(),d.getMonth()+n,1);
       x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x;}
     d.setDate(d.getDate()+n*(r==="day"?1:r==="week"?7:14));return d;}
-  function occBetween(m,from,to){var out=[];for(var n=0;n<2000;n++){var k=ymd(stepFrom(m.start,m.rep,n));if(k>to)break;if(k>=from)out.push(k);}return out;}
+  // 按顺序走一遍重复的每一次；fn 返回 false 就停。m.until 是「重复到哪天」（含这天）
+  function eachOcc(m,fn){var u=m.until||"";
+    if(m.rep==="wd"){var d=parse(m.start);for(var i=0;i<3000;i++){var w=d.getDay();if(w!==0&&w!==6){var k=ymd(d);if(u&&k>u)return;if(fn(k)===false)return;}d.setDate(d.getDate()+1);}return;}
+    for(var n=0;n<2000;n++){var k2=ymd(stepFrom(m.start,m.rep,n));if(u&&k2>u)return;if(fn(k2)===false)return;}}
+  function occBetween(m,from,to){var out=[];eachOcc(m,function(k){if(k>to)return false;if(k>=from)out.push(k);});return out;}
   function isOcc(m,k){return k>=m.start&&occBetween(m,k,k).length>0;}
   function occDone(m,k){return (m.doneDates||[]).indexOf(k)>=0;}
   function repState(m){
-    var last=null,next=null;for(var n=0;n<2000;n++){var k=ymd(stepFrom(m.start,m.rep,n));if(k<=todayKey)last=k;else{next=k;break;}}
-    var cur=(last&&!occDone(m,last))?last:next;if(!cur)cur=next;
+    var last=null,next=null;eachOcc(m,function(k){if(k<=todayKey){last=k;return;}next=k;return false;});
+    var cur=(last&&!occDone(m,last))?last:next,ended=false;if(!cur){cur=last||m.start;ended=true;}
     var diff=Math.round((parse(cur)-today)/864e5);
-    return {cur:cur,diff:diff,last:last,next:next};
+    return {cur:cur,diff:diff,last:last,next:next,ended:ended};
   }
+  function spanEnd(m){return m.due&&m.end&&m.end>m.due?m.end:m.due;}
+  function spanDays(m){return Math.round((parse(spanEnd(m))-parse(m.due))/864e5)+1;}
+  function mtitle(m){var t=String(m.text||"").split("\n")[0].trim();if(t.length>60)t=t.slice(0,60)+"…";if(!t)t="清单";
+    if(m.items&&m.items.length)t+=" ☑"+m.items.filter(function(i){return i.d;}).length+"/"+m.items.length;return t;}
   function saveMemos(){write("memos",{list:state.memos});}
-  function memosOn(k){return state.memos.filter(function(m){return m.rep?isOcc(m,k):m.due===k;}).sort(function(a,b){return (a.time||"99")<(b.time||"99")?-1:1;});}
-  function memoCounts(){var o=0,t=0,open=0;state.memos.forEach(function(m){if(m.done)return;open++;if(m.rep){var st=repState(m);if(st.diff<0)o++;else if(st.diff===0)t++;return;}if(m.due&&m.due<todayKey)o++;else if(m.due===todayKey)t++;});return {over:o,today:t,open:open};}
+  function memosOn(k){return state.memos.filter(function(m){return m.rep?isOcc(m,k):(m.due&&k>=m.due&&k<=spanEnd(m));}).sort(function(a,b){return (a.time||"99")<(b.time||"99")?-1:1;});}
+  function memoCounts(){var o=0,t=0,open=0;state.memos.forEach(function(m){if(m.done)return;
+    if(m.rep){var st=repState(m);if(st.ended)return;open++;if(st.diff<0)o++;else if(st.diff===0)t++;return;}
+    open++;if(m.due&&spanEnd(m)<todayKey)o++;else if(m.due===todayKey)t++;});return {over:o,today:t,open:open};}
+  function md2(k){var d=parse(k);return (d.getMonth()+1)+"月"+d.getDate()+"日";}
   function whenText(m){
-    if(m.rep){var st=repState(m),d=parse(st.cur),t=m.time?" "+m.time:"";
-      return (st.diff<0?"这次已过期 "+(-st.diff)+" 天（"+(d.getMonth()+1)+"/"+d.getDate()+"）":st.diff===0?"今天"+t:"下次 "+(d.getMonth()+1)+"月"+d.getDate()+"日 "+WD[d.getDay()]+t);}
+    if(m.rep){var st=repState(m),d=parse(st.cur),t=m.time?" "+m.time:"",u=m.until?" · 到 "+md2(m.until):"";
+      if(st.ended)return "重复已结束（到 "+md2(m.until||st.cur)+"）";
+      return (st.diff<0?"这次已过期 "+(-st.diff)+" 天（"+(d.getMonth()+1)+"/"+d.getDate()+"）":st.diff===0?"今天"+t:"下次 "+(d.getMonth()+1)+"月"+d.getDate()+"日 "+WD[d.getDay()]+t)+u;}
     if(!m.due)return "没有日期";
-    var d=parse(m.due),diff=Math.round((d-today)/864e5),t=m.time?" "+m.time:"";
-    if(diff<0)return "已过期 "+(-diff)+" 天（"+(d.getMonth()+1)+"/"+d.getDate()+"）";
-    if(diff===0)return "今天"+t;if(diff===1)return "明天"+t;if(diff===2)return "后天"+t;
-    return (d.getMonth()+1)+"月"+d.getDate()+"日 "+WD[d.getDay()]+t+(diff<=7?" · "+diff+" 天后":"");
+    var d0=parse(m.due),diff=Math.round((d0-today)/864e5),t0=m.time?" "+m.time:"";
+    if(spanEnd(m)!==m.due){var n=spanDays(m),rng=md2(m.due)+"–"+md2(spanEnd(m))+" · 共 "+n+" 天";
+      if(spanEnd(m)<todayKey)return "已结束 · "+rng;
+      if(diff<=0)return "进行中 · 第 "+(1-diff)+"/"+n+" 天 · "+rng;
+      return rng+(diff===1?" · 明天开始":" · "+diff+" 天后开始");}
+    if(diff<0)return "已过期 "+(-diff)+" 天（"+(d0.getMonth()+1)+"/"+d0.getDate()+"）";
+    if(diff===0)return "今天"+t0;if(diff===1)return "明天"+t0;if(diff===2)return "后天"+t0;
+    return (d0.getMonth()+1)+"月"+d0.getDate()+"日 "+WD[d0.getDay()]+t0+(diff<=7?" · "+diff+" 天后":"");
+  }
+  // 每行用 - 或 · 开头的变成清单项，其余是正文
+  function splitText(v){var txt=[],items=[];String(v||"").split("\n").forEach(function(l){var mm=l.match(/^\s*[-*·•□☐]\s*(.+)$/);if(mm)items.push({id:uid(),t:mm[1].trim(),d:false});else txt.push(l);});
+    var t=txt.join("\n").replace(/^\s+|\s+$/g,"");return {text:t,items:items};}
+  function parseTags(v){var o=[];String(v||"").split(/[\s,，、#]+/).forEach(function(x){x=x.trim();if(x&&o.indexOf(x)<0&&o.length<8)o.push(x.slice(0,12));});return o;}
+  function allTags(){var o=[];state.memos.forEach(function(m){(m.tags||[]).forEach(function(t){if(o.indexOf(t)<0)o.push(t);});});return o;}
+  function linkedSync(m){var nm=mtitle(m).replace(/ ☑\d+\/\d+$/,"");Object.keys(state.days).forEach(function(k){var ch=false;(state.days[k]||[]).forEach(function(i){if(i.memo===m.id&&i.name!==nm){i.name=nm;ch=true;}});if(ch)saveDay(k);});}
+  function memoChanged(){saveMemos();renderMemos();renderCal();renderPanel();}
+  function toastUndo(t,fn){toast(t);var e=$("plToast"),b=btn("pl-tundo","撤销",function(){clearTimeout(toastT);e.hidden=true;fn();});e.appendChild(b);clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true;},7000);}
+  function delMemo(m,msg){var ix=state.memos.indexOf(m);if(ix<0)return;state.memos.splice(ix,1);if(memoEdit===m.id)memoEdit=null;memoChanged();
+    toastUndo(msg||"已删除「"+mtitle(m)+"」",function(){if(state.memos.indexOf(m)>=0)return;state.memos.splice(Math.min(ix,state.memos.length),0,m);memoChanged();toast("已恢复「"+mtitle(m)+"」");});}
+  function autoFit(ta,max){var f=function(){ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight+2,max||320)+"px";};ta.addEventListener("input",f);setTimeout(f,0);return f;}
+  // 备忘正文：长的先收成 4 行，点「展开」看全部；下面是标签和清单
+  function memoBody(m,mid){
+    var long=(m.text||"").length>120||(m.text||"").split("\n").length>4,open=!!memoOpenTxt[m.id];
+    if(m.text){var tx=el("div","pl-mt"+(long&&!open?" pl-mclamp":""),m.text);mid.appendChild(tx);
+      if(long)mid.appendChild(btn("pl-link pl-mmore",open?"收起":"展开全部",function(){memoOpenTxt[m.id]=!open;renderMemos();renderPanel();}));}
+    else mid.appendChild(el("div","pl-mt",mtitle(m).replace(/ ☑\d+\/\d+$/,"")));
+    if(m.tags&&m.tags.length){var tg=el("div","pl-mtags");m.tags.forEach(function(t){tg.appendChild(btn("pl-mtag"+(memoTag===t?" pl-on":""),"#"+t,function(){memoTag=memoTag===t?"":t;if(!memoOpen)openMemo(true);renderMemos();}));});mid.appendChild(tg);}
+    if(m.items&&m.items.length){var ul=el("div","pl-mck");m.items.forEach(function(it){var r=el("label","pl-mcki"+(it.d?" pl-mdone":""));
+        var c=el("input");c.type="checkbox";c.checked=!!it.d;c.id="plmi-"+m.id+"-"+it.id;c.onchange=function(){it.d=c.checked;saveMemos();renderMemos();renderCal();renderPanel();};
+        r.appendChild(c);r.appendChild(el("span",null,it.t));ul.appendChild(r);});mid.appendChild(ul);}
+  }
+  // 编辑一条备忘：正文、标签、日期（或重复）、清单项都能改
+  function memoEditor(m){
+    var f=el("form","pl-medit");f.noValidate=true;
+    var ta=el("textarea");ta.id="plME-"+m.id;ta.rows=3;ta.maxLength=5000;ta.value=m.text||"";ta.setAttribute("aria-label","备忘内容");f.appendChild(ta);autoFit(ta);
+    var tg=el("input");tg.type="text";tg.id="plMET-"+m.id;tg.placeholder="标签，用空格隔开，比如：学习 工作";tg.value=(m.tags||[]).join(" ");tg.setAttribute("aria-label","标签");f.appendChild(tg);
+    var row=el("div","pl-mer"),rs=el("select");rs.setAttribute("aria-label","重复");REPS.forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];rs.appendChild(op);});rs.value=m.rep||"";
+    var d1=el("input");d1.type="date";d1.value=m.rep?m.start:(m.due||"");d1.setAttribute("aria-label",m.rep?"从哪天开始":"日期");
+    var tm=el("input");tm.type="time";tm.value=m.time||"";tm.setAttribute("aria-label","时间");
+    var d2=el("input");d2.type="date";d2.value=m.rep?(m.until||""):(m.end||"");d2.setAttribute("aria-label",m.rep?"重复到哪天":"结束日期");
+    var l1=el("span","note",m.rep?"从":"日期"),l2=el("span","note",m.rep?"重复到":"到");
+    rs.onchange=function(){l1.textContent=rs.value?"从":"日期";l2.textContent=rs.value?"重复到":"到";d1.setAttribute("aria-label",rs.value?"从哪天开始":"日期");d2.setAttribute("aria-label",rs.value?"重复到哪天":"结束日期");if(rs.value&&!d1.value)d1.value=todayKey;};
+    row.appendChild(rs);row.appendChild(l1);row.appendChild(d1);row.appendChild(tm);row.appendChild(l2);row.appendChild(d2);f.appendChild(row);
+    f.appendChild(el("p","pl-hint","「到」留空就是一天的事；填了就是连着几天的事，比如旅行。重复的备忘「重复到」留空就一直重复。"));
+    var items=(m.items||[]).map(function(i){return {id:i.id,t:i.t,d:i.d};}),ib=el("div","pl-meitems");
+    function drawItems(){ib.textContent="";ib.appendChild(el("p","pl-lbl","清单"));
+      items.forEach(function(it,ix){var r=el("div","pl-mer");var x=el("input");x.type="text";x.value=it.t;x.maxLength=200;x.setAttribute("aria-label","清单第 "+(ix+1)+" 项");x.oninput=function(){it.t=x.value;};
+        r.appendChild(x);var dx=btn("pl-del","✕",function(){items.splice(ix,1);drawItems();});dx.setAttribute("aria-label","删掉这一项");r.appendChild(dx);ib.appendChild(r);});
+      var ar=el("div","pl-mer"),ai=el("input");ai.type="text";ai.id="plMEI-"+m.id;ai.placeholder="加一项，回车";ai.maxLength=200;
+      var addI=function(){var v=ai.value.trim();if(!v)return;items.push({id:uid(),t:v,d:false});drawItems();var n=$("plMEI-"+m.id);if(n)n.focus();};
+      ai.onkeydown=function(e){if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();addI();}};
+      ar.appendChild(ai);ar.appendChild(btn("pl-btn","加",addI));ib.appendChild(ar);}
+    drawItems();f.appendChild(ib);
+    var br=el("div","pl-mer");var sv=el("button","pl-btn primary","保存");sv.type="submit";sv.id="plMESave-"+m.id;br.appendChild(sv);
+    br.appendChild(btn("pl-btn","取消",function(){memoEdit=null;renderMemos();renderPanel();}));f.appendChild(br);
+    f.onsubmit=function(e){e.preventDefault();
+      var pend=$("plMEI-"+m.id);if(pend&&pend.value.trim())items.push({id:uid(),t:pend.value.trim(),d:false});
+      var sp=splitText(ta.value),its=items.filter(function(i){return String(i.t).trim();}).map(function(i){return {id:i.id,t:String(i.t).trim(),d:!!i.d};}).concat(sp.items);
+      if(!sp.text&&!its.length){toast("先写点内容");ta.focus();return;}
+      var r=rs.value,a=d1.value,b=d2.value;
+      if(r){if(b&&a&&b<a){toast("「重复到」要晚于开始那天");return;}
+        if(!m.rep||m.rep!==r||m.start!==(a||todayKey))m.doneDates=(m.doneDates||[]).filter(function(x){return x>=(a||todayKey);});
+        m.rep=r;m.start=a||m.start||todayKey;m.until=b||"";m.due="";delete m.end;m.done=false;}
+      else{if(b&&a&&b<a){toast("结束日期要晚于开始日期");return;}
+        if(m.rep){delete m.rep;delete m.start;delete m.until;delete m.doneDates;m.done=false;}
+        m.due=a||"";if(b&&a&&b>a)m.end=b;else delete m.end;}
+      m.time=(r||a)?(tm.value||""):"";m.text=sp.text;if(its.length)m.items=its;else delete m.items;
+      var tags=parseTags(tg.value);if(tags.length)m.tags=tags;else delete m.tags;
+      m.edited=Date.now();memoEdit=null;linkedSync(m);memoChanged();toast("已保存「"+mtitle(m)+"」");};
+    setTimeout(function(){var n=$("plME-"+m.id);if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length);}catch(e){}}},0);
+    return f;
+  }
+  function memoActs(m,act){
+    act.appendChild(btn("pl-link","编辑",function(){memoEdit=m.id;if(!memoOpen)openMemo(true);renderMemos();renderPanel();var n=$("plME-"+m.id);if(n&&n.scrollIntoView)setTimeout(function(){n.scrollIntoView({block:"center",behavior:"smooth"});},40);}));
+    var pn=btn("pl-link"+(m.pin?" pl-on":""),m.pin?"取消置顶":"置顶",function(){if(m.pin)delete m.pin;else m.pin=Date.now();saveMemos();renderMemos();toast(m.pin?"已置顶「"+mtitle(m)+"」":"已取消置顶");});
+    pn.setAttribute("aria-pressed",String(!!m.pin));act.appendChild(pn);
   }
   function repRow(m,k){
     var st=repState(m),day=k||st.cur,dn=occDone(m,day),diff=k?Math.round((parse(k)-today)/864e5):st.diff;
-    var row=el("div","pl-mi pl-rep"+(dn?" pl-mdone":diff<0?" pl-over":diff===0?" pl-due":""));
-    var cb=el("input");cb.type="checkbox";cb.checked=dn;cb.id="plr-"+m.id+"-"+day;cb.setAttribute("aria-label","完成 "+m.text);
+    var row=el("div","pl-mi pl-rep"+(m.pin?" pl-pin":"")+(dn||st.ended?" pl-mdone":diff<0?" pl-over":diff===0?" pl-due":""));
+    var cb=el("input");cb.type="checkbox";cb.checked=dn;cb.id="plr-"+m.id+"-"+day;cb.setAttribute("aria-label","完成 "+mtitle(m));
     cb.onchange=function(){setOcc(m,day,cb.checked);var d=parse(day);
-      toast(cb.checked?"已完成 "+(d.getMonth()+1)+"/"+d.getDate()+" 的「"+m.text+"」"+(k?"":"，下次 "+whenText(m).replace("下次 ","")):"已改回未完成");};
-    var mid=el("div");mid.appendChild(el("div","pl-mt",m.text));
-    var md=el("div","pl-md");md.appendChild(el("span","pl-reptag",REP[m.rep]));
+      toast(cb.checked?"已完成 "+(d.getMonth()+1)+"/"+d.getDate()+" 的「"+mtitle(m)+"」"+(k?"":"，"+whenText(m)):"已改回未完成");};
+    var mid=el("div");
+    if(memoEdit===m.id&&!k&&memoListing){mid.appendChild(memoEditor(m));row.appendChild(cb);row.appendChild(mid);return row;}
+    memoBody(m,mid);
+    var md=el("div","pl-md");if(m.pin)md.appendChild(el("span","pl-pintag","置顶"));md.appendChild(el("span","pl-reptag",REP[m.rep]));
     if(k){var kd=parse(k);md.appendChild(el("span","pl-when",(kd.getMonth()+1)+"/"+kd.getDate()+(m.time?" "+m.time:"")));}
     else md.appendChild(el("span","pl-when",whenText(m)));
     var dd=(m.doneDates||[]).slice().sort();
@@ -567,17 +680,19 @@
       md.appendChild(btn("pl-link","撤销上次",function(){setOcc(m,dd[dd.length-1],false);toast("已撤销上次完成");}));}
     mid.appendChild(md);
     var cd=el("div","pl-cd");
-    if(dn){cd.appendChild(el("b",null,"✓"));cd.appendChild(el("span",null,"已完成"));}
+    if(st.ended&&!k){cd.appendChild(el("b",null,"✓"));cd.appendChild(el("span",null,"已结束"));}
+    else if(dn){cd.appendChild(el("b",null,"✓"));cd.appendChild(el("span",null,"已完成"));}
     else if(diff===0){cd.appendChild(el("b",null,"今天"));cd.appendChild(el("span",null,"到期"));}
     else if(diff<0){cd.appendChild(el("b",null,String(-diff)));cd.appendChild(el("span",null,"天前到期"));}
     else{cd.appendChild(el("b",null,String(diff)));cd.appendChild(el("span",null,"天后"));}
     var act=el("div","pl-mact");
     if(!k){var occ=occBetween(m,todayKey>m.start?todayKey:m.start,ymd(horizon)),need=occ.filter(function(o){return !(state.days[o]||[]).some(function(i){return i.memo===m.id;});});
       if(need.length)act.appendChild(btn("pl-link","排进计划（"+need.length+" 天）",function(){
-        need.forEach(function(o){var l=state.days[o]||(state.days[o]=[]);l.push({id:uid(),cat:"other",sub:"",name:m.text,note:REP[m.rep]+"提醒",done:occDone(m,o),start:m.time||"",end:"",memo:m.id});saveDay(o);});
+        need.forEach(function(o){var l=state.days[o]||(state.days[o]=[]);l.push({id:uid(),cat:"other",sub:"",name:mtitle(m).replace(/ ☑\d+\/\d+$/,""),note:REP[m.rep]+"提醒",done:occDone(m,o),start:m.time||"",end:"",memo:m.id});saveDay(o);});
         renderCal();renderPanel();renderMemos();toast("已排进接下来 12 周里的 "+need.length+" 天");}));
-      var x=btn("pl-del","✕",function(){state.memos=state.memos.filter(function(y){return y.id!==m.id;});saveMemos();renderMemos();renderCal();renderPanel();toast("已删除「"+m.text+"」，已排进计划的项目会保留");});
-      x.setAttribute("aria-label","删除 "+m.text);act.appendChild(x);}
+      memoActs(m,act);
+      var x=btn("pl-del","✕",function(){delMemo(m,"已删除「"+mtitle(m)+"」，已排进计划的项目会保留");});
+      x.setAttribute("aria-label","删除 "+mtitle(m));act.appendChild(x);}
     row.appendChild(cb);row.appendChild(mid);row.appendChild(cd);row.appendChild(act);return row;
   }
   function setOcc(m,day,v){
@@ -587,28 +702,38 @@
   }
   function memoRow(m,k){
     if(m.rep)return repRow(m,k);
-    var cls="pl-mi"+(m.done?" pl-mdone":!m.due?"":m.due<todayKey?" pl-over":m.due===todayKey?" pl-due":"");
+    var cls="pl-mi"+(m.pin?" pl-pin":"")+(spanEnd(m)!==m.due?" pl-mspan":"")+(m.done?" pl-mdone":!m.due?"":spanEnd(m)<todayKey?" pl-over":m.due===todayKey?" pl-due":"");
     var row=el("div",cls);
-    var cb=el("input");cb.type="checkbox";cb.checked=!!m.done;cb.id="plm-"+m.id;cb.setAttribute("aria-label","完成 "+m.text);
+    var cb=el("input");cb.type="checkbox";cb.checked=!!m.done;cb.id="plm-"+m.id+(k?"-"+k:"");cb.setAttribute("aria-label","完成 "+mtitle(m));
     cb.onchange=function(){m.done=cb.checked;m.doneAt=cb.checked?Date.now():null;saveMemos();
-      if(m.due)(state.days[m.due]||[]).forEach(function(i){if(i.memo===m.id&&i.done!==m.done){i.done=m.done;saveDay(m.due);}});renderMemos();renderCal();renderPanel();toast(cb.checked?"已完成：「"+m.text+"」":"已改回待办");};
-    var mid=el("div");mid.appendChild(el("div","pl-mt",m.text));
-    var md=el("div","pl-md");md.appendChild(el("span","pl-when",whenText(m)));
+      Object.keys(state.days).forEach(function(dk){(state.days[dk]||[]).forEach(function(i){if(i.memo===m.id&&i.done!==m.done){i.done=m.done;saveDay(dk);}});});
+      renderMemos();renderCal();renderPanel();toast(cb.checked?"已完成：「"+mtitle(m)+"」":"已改回待办");};
+    var mid=el("div");
+    if(memoEdit===m.id&&!k&&memoListing){mid.appendChild(memoEditor(m));row.appendChild(cb);row.appendChild(mid);return row;}
+    memoBody(m,mid);
+    var md=el("div","pl-md");if(m.pin)md.appendChild(el("span","pl-pintag","置顶"));
+    if(spanEnd(m)!==m.due)md.appendChild(el("span","pl-reptag","连续 "+spanDays(m)+" 天"));
+    md.appendChild(el("span","pl-when",k&&spanEnd(m)!==m.due?"第 "+(Math.round((parse(k)-parse(m.due))/864e5)+1)+"/"+spanDays(m)+" 天 · "+whenText(m):whenText(m)));
     var inPlan=m.due&&(state.days[m.due]||[]).some(function(i){return i.memo===m.id;});
     if(inPlan)md.appendChild(el("span",null,"已排进计划"));
+    if(m.edited)md.appendChild(el("span",null,"改过"));
     mid.appendChild(md);
     var act=el("div","pl-mact");
-    if(!m.done&&m.due&&!inPlan&&m.due>=firstDayKey()){act.appendChild(btn("pl-link","排进计划",function(){
-      var l=state.days[m.due]||(state.days[m.due]=[]);
-      l.push({id:uid(),cat:"other",sub:"",name:m.text,note:"来自备忘录",done:false,start:m.time||"",end:"",memo:m.id});
-      saveDay(m.due);renderCal();renderPanel();renderMemos();var d=parse(m.due);toast("已排进 "+(d.getMonth()+1)+"月"+d.getDate()+"日 的计划");}));}
-    var x=btn("pl-del","✕",function(){state.memos=state.memos.filter(function(y){return y.id!==m.id;});saveMemos();renderMemos();renderCal();renderPanel();toast("已删除备忘");});
-    x.setAttribute("aria-label","删除 "+m.text);act.appendChild(x);
+    if(!k){
+      if(!m.done&&m.due&&!inPlan&&m.due>=firstDayKey()){act.appendChild(btn("pl-link","排进计划",function(){
+        var ds=[],dk=m.due;while(dk<=spanEnd(m)&&ds.length<62){ds.push(dk);dk=addD(dk,1);}
+        ds.forEach(function(o){var l=state.days[o]||(state.days[o]=[]);l.push({id:uid(),cat:"other",sub:"",name:mtitle(m).replace(/ ☑\d+\/\d+$/,""),note:"来自备忘录",done:false,start:o===m.due?(m.time||""):"",end:"",memo:m.id});saveDay(o);});
+        renderCal();renderPanel();renderMemos();var d=parse(m.due);toast("已排进 "+(d.getMonth()+1)+"月"+d.getDate()+"日"+(ds.length>1?" 起连续 "+ds.length+" 天":"")+" 的计划");}));}
+      memoActs(m,act);
+      var x=btn("pl-del","✕",function(){delMemo(m);});
+      x.setAttribute("aria-label","删除 "+mtitle(m));act.appendChild(x);}
     row.appendChild(cb);row.appendChild(mid);row.appendChild(act);return row;
   }
   function firstDayKey(){return ymd(firstDay());}
+  function pinSort(a,b){return (b.pin?1:0)-(a.pin?1:0)||(a.pin&&b.pin?b.pin-a.pin:0);}
   function renderMemos(){
     var box=$("plMemo"),a=document.activeElement,refocus=a&&box.contains(a)&&a.id==="plMemoText";
+    if(memoEdit&&a&&box.contains(a)&&a.closest&&a.closest(".pl-medit"))return;
     box.textContent="";
     var mc=memoCounts();
     var h=el("div","pl-mh");h.appendChild(el("h3",null,"备忘录"));
@@ -617,46 +742,99 @@
     cnt.appendChild(document.createTextNode(mc.open?mc.open+" 项待办"+(mc.today?" · 今天到期 "+mc.today+" 项":""):"没有待办"));
     h.appendChild(cnt);box.appendChild(h);
     var f=el("form","pl-mform");f.noValidate=true;
-    var ti=el("textarea");ti.rows=2;ti.id="plMemoText";ti.placeholder="写下要记住的事，比如：交房租、缴话费（可设每周、每月重复）";ti.maxLength=200;ti.value=memoDraft;var fit=function(){ti.style.height="auto";ti.style.height=Math.min(ti.scrollHeight+2,240)+"px";};ti.oninput=function(){memoDraft=ti.value;fit();};
-    ti.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(f.requestSubmit)f.requestSubmit();else f.onsubmit({preventDefault:function(){}});}};
+    var ti=el("textarea");ti.rows=2;ti.id="plMemoText";ti.placeholder="写下要记住的事，可以写很长。每行用 - 开头会变成可以打勾的清单";ti.maxLength=5000;ti.value=memoDraft;
+    var fit=function(){ti.style.height="auto";ti.style.height=Math.min(ti.scrollHeight+2,320)+"px";};ti.oninput=function(){memoDraft=ti.value;fit();};
+    ti.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!/\n\s*[-*·•□☐]|^\s*[-*·•□☐]/.test(ti.value)){e.preventDefault();if(f.requestSubmit)f.requestSubmit();else f.onsubmit({preventDefault:function(){}});}};
     setTimeout(fit,0);
-    var di=el("input");di.type="date";di.id="plMemoDate";di.value=memoDue;di.setAttribute("aria-label","截止日期");di.onchange=function(){memoDue=di.value;renderMemos();};
+    var di=el("input");di.type="date";di.id="plMemoDate";di.value=memoDue;di.setAttribute("aria-label",memoRep?"从哪天开始":"日期");di.onchange=function(){memoDue=di.value;if(memoEnd&&memoEnd<=memoDue)memoEnd="";renderMemos();};
     var tm=el("input");tm.type="time";tm.id="plMemoTime";tm.value=memoTime;tm.setAttribute("aria-label","时间");tm.onchange=function(){memoTime=tm.value;};
     var ab=el("button","pl-btn","添加");ab.type="submit";
     var rs=el("select");rs.id="plMemoRep";rs.setAttribute("aria-label","重复");
-    [["","不重复"],["day","每天"],["week","每周"],["2week","每两周"],["month","每月"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];rs.appendChild(op);});
-    rs.value=memoRep;rs.onchange=function(){memoRep=rs.value;if(memoRep&&!memoDue)memoDue=todayKey;renderMemos();};
-    f.appendChild(ti);f.appendChild(rs);f.appendChild(di);f.appendChild(tm);f.appendChild(ab);
-    f.onsubmit=function(e){e.preventDefault();var v=ti.value.trim();if(!v){toast("先写下要记住的事");ti.focus();return;}
-      if(memoRep){var st0=memoDue||todayKey;state.memos.push({id:uid(),text:v,rep:memoRep,start:st0,due:"",time:memoTime||"",doneDates:[],done:false,at:Date.now()});}
-      else state.memos.push({id:uid(),text:v,due:memoDue||"",time:memoDue?(memoTime||""):"",done:false,at:Date.now()});
-      saveMemos();memoDraft="";var added=state.memos[state.memos.length-1];memoDue="";memoTime="";memoRep="";renderMemos();renderCal();renderPanel();
-      toast("已加进备忘录"+(added.rep?"："+REP[added.rep]+"，"+whenText(added):added.due?"："+whenText(added):""));var n=$("plMemoText");if(n)n.focus();};
+    REPS.forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];rs.appendChild(op);});
+    rs.value=memoRep;rs.onchange=function(){memoRep=rs.value;if(memoRep&&!memoDue)memoDue=todayKey;memoEnd="";memoUntil="";renderMemos();};
+    f.appendChild(ti);f.appendChild(rs);f.appendChild(di);f.appendChild(tm);
+    if(memoRep||memoDue){var e2=el("input");e2.type="date";e2.id="plMemoEnd";e2.value=memoRep?memoUntil:memoEnd;e2.min=memoDue||todayKey;
+      e2.setAttribute("aria-label",memoRep?"重复到哪天":"结束日期（连着几天的事）");e2.onchange=function(){if(memoRep)memoUntil=e2.value;else memoEnd=e2.value;};
+      f.appendChild(el("span","note",memoRep?"重复到":"到"));f.appendChild(e2);}
+    var tgi=el("input");tgi.type="text";tgi.id="plMemoTags";tgi.placeholder="标签（可不填）";tgi.className="pl-mtagin";tgi.setAttribute("aria-label","标签，用空格隔开");if(memoTag)tgi.value=memoTag;
+    f.appendChild(tgi);f.appendChild(ab);
+    f.onsubmit=function(e){e.preventDefault();var sp=splitText(ti.value);if(!sp.text&&!sp.items.length){toast("先写下要记住的事");ti.focus();return;}
+      var nm;
+      if(memoRep){var st0=memoDue||todayKey;if(memoUntil&&memoUntil<st0){toast("「重复到」要晚于开始那天");return;}
+        nm={id:uid(),text:sp.text,rep:memoRep,start:st0,due:"",time:memoTime||"",doneDates:[],done:false,at:Date.now()};if(memoUntil)nm.until=memoUntil;}
+      else{nm={id:uid(),text:sp.text,due:memoDue||"",time:memoDue?(memoTime||""):"",done:false,at:Date.now()};if(memoDue&&memoEnd&&memoEnd>memoDue)nm.end=memoEnd;}
+      if(sp.items.length)nm.items=sp.items;var tags=parseTags(tgi.value);if(tags.length)nm.tags=tags;
+      state.memos.push(nm);saveMemos();memoDraft="";memoDue="";memoTime="";memoRep="";memoEnd="";memoUntil="";renderMemos();renderCal();renderPanel();
+      toast("已加进备忘录"+(nm.rep?"："+REP[nm.rep]+"，"+whenText(nm):nm.due?"："+whenText(nm):""));var n=$("plMemoText");if(n)n.focus();};
     box.appendChild(f);
     var q=el("div","pl-mquick"),add=function(n){var d=new Date(today);d.setDate(d.getDate()+n);return ymd(d);};
     var sun=new Date(today);sun.setDate(today.getDate()+((7-today.getDay())%7));
     [["今天",add(0)],["明天",add(1)],["后天",add(2)],["本周日",ymd(sun)]].concat(memoRep?[]:[["不定日期",""]]).forEach(function(p){
-      q.appendChild(btn("pl-btn"+(memoDue===p[1]?" pl-on":""),p[0],function(){memoDue=p[1];if(!p[1])memoTime="";renderMemos();}));});
+      q.appendChild(btn("pl-btn"+(memoDue===p[1]?" pl-on":""),p[0],function(){memoDue=p[1];if(!p[1]){memoTime="";memoEnd="";}renderMemos();}));});
     box.appendChild(q);
-    if(memoRep)box.appendChild(el("p","pl-hint","「"+REP[memoRep]+"」从 "+(function(){var d=parse(memoDue||todayKey);return (d.getMonth()+1)+"月"+d.getDate()+"日";})()+" 开始。完成一次后会自动跳到下一次，日历上会标出到 2027 年底的每一次。"));
-    var reps=state.memos.filter(function(m){return m.rep;}).sort(function(a,b){return repState(a).diff-repState(b).diff;});
+    if(memoRep)box.appendChild(el("p","pl-hint","「"+REP[memoRep]+"」从 "+md2(memoDue||todayKey)+" 开始"+(memoUntil?"，重复到 "+md2(memoUntil):"，不填「重复到」就一直重复")+"。完成一次后会自动跳到下一次。"));
+    else if(memoDue)box.appendChild(el("p","pl-hint","「到」填一个以后的日期，就是连着几天的事（比如旅行），日历上每一天都会显示。"));
+    var tags=allTags();
+    if(tags.length){if(memoTag&&tags.indexOf(memoTag)<0)memoTag="";var tf=el("div","pl-mtags pl-mfilter");tf.setAttribute("role","group");tf.setAttribute("aria-label","按标签看");
+      [["","全部"]].concat(tags.map(function(t){return [t,"#"+t];})).forEach(function(p){var b=btn("pl-mtag"+(memoTag===p[0]?" pl-on":""),p[1],function(){memoTag=p[0];renderMemos();});b.setAttribute("aria-pressed",String(memoTag===p[0]));tf.appendChild(b);});
+      box.appendChild(tf);}
+    memoListing=true;
+    var pass=function(m){return !memoTag||(m.tags||[]).indexOf(memoTag)>=0;};
+    var reps=state.memos.filter(function(m){return m.rep&&pass(m);}).sort(function(a,b){var sa=repState(a),sb=repState(b);return pinSort(a,b)||(sa.ended?1:0)-(sb.ended?1:0)||sa.diff-sb.diff;});
     if(reps.length){var rg=el("div","pl-mgroup");rg.appendChild(el("p","pl-lbl","长期计时 · 重复提醒"));
       reps.forEach(function(m){rg.appendChild(memoRow(m));});box.appendChild(rg);}
-    var open=state.memos.filter(function(m){return !m.done&&!m.rep;}).sort(function(a,b){
-      var ka=a.due?a.due+(a.time||"99"):"9999",kb=b.due?b.due+(b.time||"99"):"9999";return ka<kb?-1:ka>kb?1:a.at-b.at;});
+    var open=state.memos.filter(function(m){return !m.done&&!m.rep&&pass(m);}).sort(function(a,b){
+      var ka=a.due?a.due+(a.time||"99"):"9999",kb=b.due?b.due+(b.time||"99"):"9999";return pinSort(a,b)||(ka<kb?-1:ka>kb?1:a.at-b.at);});
     var list=el("div","pl-mlist");
     if(reps.length)list.appendChild(el("p","pl-lbl","待办"));
-    if(!open.length)list.appendChild(el("p","pl-empty","还没有待办。写下一件要记住的事，设个日期，到期那天会在日历、当天面板和首页提醒你。"));
+    if(!open.length)list.appendChild(el("p","pl-empty",memoTag?"这个标签下没有待办。":"还没有待办。写下一件要记住的事，设个日期，到期那天会在日历、当天面板和首页提醒你。"));
     open.forEach(function(m){list.appendChild(memoRow(m));});
     box.appendChild(list);
-    var done=state.memos.filter(function(m){return m.done&&!m.rep;}).sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0);});
+    var done=state.memos.filter(function(m){return m.done&&!m.rep&&pass(m);}).sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0);});
     if(done.length){var dt=el("details","pl-mdetails");dt.appendChild(el("summary",null,"已完成（"+done.length+"）"));
       var dl=el("div","pl-mlist");done.forEach(function(m){dl.appendChild(memoRow(m));});dt.appendChild(dl);
-      dt.appendChild(btn("pl-link","清除已完成",function(){state.memos=state.memos.filter(function(m){return !m.done;});saveMemos();renderMemos();renderCal();toast("已清除已完成的备忘");}));
+      dt.appendChild(btn("pl-link","清除已完成",function(){var gone=state.memos.filter(function(m){return m.done&&!m.rep;}),keep=state.memos.slice();state.memos=state.memos.filter(function(m){return !(m.done&&!m.rep);});memoChanged();
+        toastUndo("已清除 "+gone.length+" 条已完成的备忘",function(){state.memos=keep;memoChanged();toast("已恢复");});}));
       box.appendChild(dt);}
+    memoListing=false;
     if(refocus){var nf=$("plMemoText");if(nf)nf.focus();}
     memoBtnText();
+    renderWeek();
     try{window.__overview&&window.__overview();}catch(e){}
+  }
+  // ---- 一周日程：按天往下列出 7 天的计划和备忘，点日期打开那天 ----
+  var weekOpen=false,weekOff=0;
+  function renderWeek(){
+    var box=$("plWeek");if(!box)return;
+    if(!weekOpen){box.textContent="";return;}
+    var a=document.activeElement;if(a&&box.contains(a)&&a.tagName==="INPUT"&&a.type!=="checkbox")return;
+    box.textContent="";
+    var base=addD(todayKey,weekOff*7),last=addD(base,6),bd=parse(base),ld=parse(last);
+    var h=el("div","pl-mh pl-wkh");h.appendChild(el("h3",null,weekOff===0?"接下来 7 天":(bd.getMonth()+1)+"月"+bd.getDate()+"日–"+(ld.getMonth()+1)+"月"+ld.getDate()+"日"));
+    var nv=el("div","pl-row");
+    var pv=btn("pl-btn","‹",function(){weekOff--;renderWeek();});pv.setAttribute("aria-label","前 7 天");pv.disabled=base<=ymd(new Date(today.getFullYear()-1,0,1));
+    var nx=btn("pl-btn","›",function(){weekOff++;renderWeek();});nx.setAttribute("aria-label","后 7 天");nx.disabled=last>=ymd(end);
+    nv.appendChild(pv);if(weekOff!==0)nv.appendChild(btn("pl-btn","回到今天",function(){weekOff=0;renderWeek();}));nv.appendChild(nx);h.appendChild(nv);box.appendChild(h);
+    var tot=0,dn=0;
+    for(var i=0;i<7;i++)(function(k){
+      var d=parse(k),items=sorted(state.days[k]||[]),ms=memosOn(k).filter(function(m){return !items.some(function(it){return it.memo===m.id;});});
+      var day=el("div","pl-wkd"+(k===todayKey?" pl-wktoday":"")+(k<todayKey?" pl-wkpast":""));
+      var hd=btn("pl-wkdh",null,function(){select(k);paneMode="view";renderPanel();var p=$("plPanel");if(p)setTimeout(function(){p.scrollIntoView({block:"start",behavior:"smooth"});},30);});
+      hd.appendChild(el("b",null,(d.getMonth()+1)+"月"+d.getDate()+"日"));hd.appendChild(el("span",null,WD[d.getDay()]+(k===todayKey?" · 今天":k===addD(todayKey,1)?" · 明天":"")));
+      var n=items.length,nd=items.filter(function(x){return x.done;}).length;tot+=n;dn+=nd;
+      hd.appendChild(el("span","pl-wkn",n?nd+"/"+n:""));hd.setAttribute("aria-label","打开 "+(d.getMonth()+1)+"月"+d.getDate()+"日 "+WD[d.getDay()]);day.appendChild(hd);
+      var ul=el("div","pl-wkl");
+      items.forEach(function(it){var r=el("label","pl-wki"+(it.done?" pl-done":""));r.style.setProperty("--h",hueOf(it.cat));
+        var c=el("input");c.type="checkbox";c.checked=!!it.done;c.id="plwk-"+it.id;c.onchange=function(){var s0=sel;sel=k;toggleDone(it,c.checked);sel=s0;renderPanel();renderWeek();};
+        r.appendChild(c);r.appendChild(el("span","pl-wkt",it.start?fmtRange(it):"不定时"));r.appendChild(el("span","pl-wkx",label(it)+(it.srep?" · "+REP[it.srep]:"")));ul.appendChild(r);});
+      ms.forEach(function(m){var dn0=m.rep?occDone(m,k):m.done,r=el("div","pl-wki pl-wkm"+(dn0?" pl-done":""));
+        var sp=!m.rep&&spanEnd(m)!==m.due,pos=sp?Math.round((parse(k)-parse(m.due))/864e5)+1:0;
+        r.appendChild(el("span","pl-wkt",m.time&&(!sp||k===m.due)?m.time:(sp?"第 "+pos+"/"+spanDays(m)+" 天":"备忘")));
+        r.appendChild(el("span","pl-wkx",(m.rep?REP[m.rep]+" · ":"")+mtitle(m)));ul.appendChild(r);});
+      if(!items.length&&!ms.length)ul.appendChild(el("p","pl-empty","没有安排"));
+      day.appendChild(ul);box.appendChild(day);
+    })(addD(base,i));
+    box.appendChild(el("p","pl-hint","这 7 天一共 "+tot+" 项计划"+(tot?"，完成 "+dn+" 项":"")+"。点日期可以打开那天添加或调整。"));
   }
   function memoryBox(k){
     var b=el("div","pl-info"),C=window.__cut,L=window.__ledger,items=state.days[k]||[],any=false;
@@ -939,7 +1117,7 @@
     requestAnimationFrame(function(){requestAnimationFrame(go);});setTimeout(go,250);
   }
   window.__planShown=function(){var t=panel.querySelector(".pl-tl");if(t)t.remove();
-    calOpen=false;memoOpen=false;applyMode();memoBtnText();
+    calOpen=false;memoOpen=false;weekOpen=false;applyMode();memoBtnText();
     viewMode="month";sel=todayKey;viewY=today.getFullYear();viewM=today.getMonth();renderCal();renderPanel();
     if(window.matchMedia&&matchMedia("(max-width:900px)").matches)panel.classList.remove("pl-open");
     window.scrollTo({top:0});};

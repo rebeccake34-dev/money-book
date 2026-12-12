@@ -1,7 +1,7 @@
 <div class="wrap">
   <header>
     <h1>好习惯省钱账本</h1>
-    <p class="ver" style="margin:2px 0 0;font-size:.72rem;color:var(--muted)">版本 12/13-0830</p>
+    <p class="ver" style="margin:2px 0 0;font-size:.72rem;color:var(--muted)">版本 12/13-1500</p>
     <p class="hsub" id="hSub" hidden></p>
   </header>
 
@@ -331,10 +331,10 @@
     </details>
 
   <div class="sync" id="sync">正在连接…</div>
-  <div class="sync">页面版本 12/13-0830</div>
+  <div class="sync">页面版本 12/13-1500</div>
   </div>
 
-  <div id="plan" class="pl-dayfirst pl-memohide" hidden>
+  <div id="plan" class="pl-dayfirst pl-memohide pl-weekhide" hidden>
     <div class="pl-top">
       <div>
         <h2>日常计划</h2>
@@ -344,11 +344,13 @@
         <button type="button" class="pl-btn" id="plGoToday">回到今天</button>
         <button type="button" class="pl-btn" id="plCalBtn" aria-expanded="false" aria-controls="plCalSec">月历</button>
         <button type="button" class="pl-btn" id="plMemoBtn" aria-expanded="false" aria-controls="plMemo">备忘录</button>
+        <button type="button" class="pl-btn" id="plWeekBtn" aria-expanded="false" aria-controls="plWeek">一周</button>
         <div class="pl-view" role="group" aria-label="切换视图"><button type="button" class="pl-btn" id="plViewMonth" aria-pressed="true">月视图</button><button type="button" class="pl-btn" id="plViewYear" aria-pressed="false">年历</button></div>
         <span class="pl-status" id="plStatus">正在载入…</span>
       </div>
     </div>
     <section class="pl-memo" id="plMemo" aria-label="备忘录"></section>
+    <section class="pl-memo pl-week" id="plWeek" aria-label="一周日程"></section>
     <div class="pl-layout" id="plCalSec">
       <div class="pl-calwrap">
         <div class="pl-mnav" id="plMnav"><button type="button" class="pl-btn" id="plPrev" aria-label="上一个">‹</button><b id="plMTitle"></b><button type="button" class="pl-btn" id="plNext" aria-label="下一个">›</button></div>
