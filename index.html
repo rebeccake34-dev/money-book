@@ -365,7 +365,41 @@ textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radi
 #cut .total{font-family:var(--f-display);font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
 #cut .sync{font-size:.78rem;color:var(--muted);text-align:center}
 @media (max-width:520px){#cut .stats{grid-template-columns:repeat(2,1fr)}#cut .foodform{grid-template-columns:1fr 1fr}#cut .foodform input:first-child{grid-column:1/-1}#cut .foodform button[type=submit]{grid-column:1/-1}}
-@media (prefers-reduced-motion:reduce){#cut .bar i{transition:none}}</style>
+@media (prefers-reduced-motion:reduce){#cut .bar i{transition:none}}
+/* 快速记训练：选课、每组一点、整场照上次、加动作（12/14） */
+#cut .sess{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+#cut .sess-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#cut .sess-top .note{font-weight:600;color:var(--ink)}
+#cut .sess-btns{display:flex;flex-wrap:wrap;gap:6px}
+#cut .sess-btns button{min-height:40px;padding:6px 16px;font-size:.95rem;font-weight:600;border-radius:999px}
+#cut .sess-btns button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+#cut .sess-btns button.wk{font-weight:400;font-size:.82rem;border-style:dashed;color:var(--muted)}
+#cut .sess-same{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cut .sess-same .primary{min-height:40px}
+#cut .qk{flex-direction:column;align-items:stretch;gap:6px}
+#cut .qk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cut .setrow{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto}
+#cut button.setb{min-width:46px;min-height:40px;padding:4px 10px;border-radius:10px;border:1.5px dashed var(--line);background:var(--panel);color:var(--muted);font-family:var(--f-display);font-size:1.05rem;font-variant-numeric:tabular-nums;line-height:1.1}
+#cut button.setb small{font-family:var(--body);font-size:.68rem;margin-left:1px}
+#cut button.setb.on{border-style:solid;border-color:var(--accent);background:var(--accent);color:var(--panel)}
+#cut button.setb.sel{box-shadow:0 0 0 2px var(--ink)}
+#cut .adj{display:inline-flex;align-items:center;gap:4px}
+#cut .adj button,#cut .wstep button{min-width:40px;min-height:40px;padding:2px 8px;font-size:1.1rem;line-height:1}
+#cut .adj span{font-size:.75rem;color:var(--muted);min-width:3.2em;text-align:center}
+#cut .wstep{display:inline-flex;align-items:center;gap:4px}
+#cut .wstep input{width:72px;text-align:center;min-height:40px}
+#cut .wstep input.pre{color:var(--muted)}
+#cut .wstep span{font-size:.8rem;color:var(--muted)}
+#cut .lasthint{font-size:.78rem;color:var(--muted)}
+#cut ul.ex label.name{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+#cut .kindtag{font-size:.7rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px;font-weight:400}
+#cut .addex{display:flex;flex-direction:column;gap:8px}
+#cut .addex form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cut .addex #axName{flex:2 1 160px}
+#cut .addex #axSets{flex:1 1 90px;width:auto}
+#cut .axask{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:.9rem}
+#cut .axask b{flex:1 1 100%}
+#cut .rmsheet .sheet-box button{min-height:44px}</style>
 <style>/* 日常计划 tab: week rows of 7 colour-coded days + "add to this day" panel (sticky on wide screens, bottom sheet on phones) */
 .wrap.wide{max-width:1320px}
 .hsub{font-size:.9rem}
@@ -1604,8 +1638,25 @@ html :is(input,select,textarea):focus-visible{outline:2px solid var(--accent);ou
     <h2>今日训练 <span class="fold-sum" id="trainSum"></span>
       <small><label for="planSel">今天练：</label><select id="planSel"></select></small>
     </h2>
+    <div class="sess" id="sessBox">
+      <div class="sess-top"><span class="note">今天上哪节课</span><div class="seg" id="splitSeg" role="group" aria-label="每周练几天"><button type="button" data-split="3">一周 3 练</button><button type="button" data-split="2">一周 2 练</button><button type="button" data-split="5">一周 4–5 练</button></div></div>
+      <div class="sess-btns" id="sessBtns"></div>
+      <div class="sess-same"><button type="button" class="primary" id="sameAll">和上次一样，整场记完</button><button type="button" id="sameUndo" hidden>撤销整场</button></div>
+    </div>
     <div class="banner plain" id="cycHint" hidden></div>
     <ul class="ex" id="exList"></ul>
+    <div class="addex" id="addEx">
+      <div class="row"><button type="button" id="axOpen" class="ghost">＋ 加动作</button></div>
+      <form id="axForm" hidden>
+        <input type="text" id="axName" placeholder="动作名称，比如 臀推" maxlength="30" required list="axLib" autocomplete="off">
+        <div class="seg" id="axKind" role="group" aria-label="怎么记"><button type="button" data-k="w" aria-pressed="true">带重量</button><button type="button" data-k="b" aria-pressed="false">自重</button><button type="button" data-k="s" aria-pressed="false">按秒</button></div>
+        <input type="text" id="axSets" placeholder="3×10" maxlength="20" aria-label="组×次数">
+        <button type="submit" class="primary">下一步</button><button type="button" id="axCancel" class="ghost">取消</button>
+        <datalist id="axLib"></datalist>
+      </form>
+      <div class="axask" id="axAsk" hidden><b id="axAskT"></b><button type="button" data-ax="today">只今天练</button><button type="button" data-ax="keep" class="primary">以后这节课都带上</button><button type="button" data-ax="cancel" class="ghost">取消</button></div>
+    </div>
+    <div class="sheet rmsheet" id="rmSheet" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="rmT"><b id="rmT"></b><p class="note" style="margin:0">以前记过的组数和重量都会留着。</p><button type="button" data-rm="keep" class="btn primary">以后这节课都拿掉</button><button type="button" data-rm="today" class="btn">只今天不练</button><button type="button" data-rm="cancel" class="btn">取消</button></div></div>
     <div class="banner plain" id="workHint" hidden></div>
     <div class="rest" id="restBox">
       <span class="rest-l">组间休息</span>
@@ -2692,9 +2743,34 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 const planIdx=d=>(d&&d.planDay!=null?d.planDay:null);
 const plans=()=>settings.plans||PLAN_ORIG;
+/* 按课记录：一周 3 练（拉/推/腿）、2 练（上肢/下肢）、4–5 练（原五分化 + 目标动作）。
+   动作：[名称, 组×次, 记法 w=带重量 b=自重 s=按秒, 没记录时的默认数] */
+const CARDIO_LOW="练完低强度有氧 20–30 分钟：爬坡走、单车或椭圆机，能说话但唱不了歌。";
+const SESS={
+ pull:{name:"拉",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","5×1–2","b"],["离心引体","3×3","b"],["高位下拉","3×8–10","w"],["坐姿划船","3×10–12","w"],["哑铃弯举","3×10–12","w"],["悬挂专项","3×30秒","s"],["俯卧撑","2×尽量多","b",8]]},
+ push:{name:"推",type:"train",cardio:CARDIO_LOW,ex:[["俯卧撑","5×5","b"],["俯卧撑最后一组","1×尽量多","b",8],["哑铃卧推","3×8–10","w"],["哑铃肩推","3×8–10","w"],["侧平举","3×12–15","w"],["绳索三头下压","3×10–12","w"],["面拉","2×15","w"],["主动悬挂","2×25秒","s"]]},
+ legs:{name:"腿",type:"train",cardio:CARDIO_LOW,ex:[["离心引体","3×3","b"],["深蹲（杠铃或高脚杯）","3×8–10","w"],["罗马尼亚硬拉","3×8–10","w"],["保加利亚分腿蹲","3×8/侧","w"],["单腿罗马尼亚硬拉","3×8/侧","w"],["单腿提踵","3×10–15/侧","b"],["胫骨前肌抬脚","3×15","b"],["单腿平衡","3×30秒/侧","s"]]},
+ upper:{name:"上肢",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","5×1–2","b"],["俯卧撑","5×5","b"],["俯卧撑最后一组","1×尽量多","b",8],["高位下拉","3×8–10","w"],["哑铃卧推","3×8–10","w"],["坐姿划船","3×10–12","w"],["哑铃肩推","3×8–10","w"],["哑铃弯举","2×12","w"],["绳索三头下压","2×12","w"],["侧平举","2×15","w"]]},
+ lower:{name:"下肢",type:"train",cardio:CARDIO_LOW,ex:[["离心引体","3×3","b"],["悬挂专项","3×30秒","s"],["深蹲（杠铃或高脚杯）","3×8–10","w"],["罗马尼亚硬拉","3×8–10","w"],["保加利亚分腿蹲","3×8/侧","w"],["单腿提踵","3×10–15/侧","b"],["胫骨前肌抬脚","3×15","b"],["单腿平衡","3×30秒/侧","s"]]},
+ chest:{name:"胸",type:"train",cardio:CARDIO_LOW,ex:[["俯卧撑","5×5","b"],["俯卧撑最后一组","1×尽量多","b",8],["哑铃卧推","3×8–10","w"],["上斜哑铃卧推","3×8–10","w"],["绳索夹胸","3×12–15","w"]]},
+ back:{name:"背",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","5×1–2","b"],["离心引体","3×3","b"],["高位下拉","3×8–10","w"],["坐姿划船","3×10–12","w"],["哑铃单臂划船","3×8–10/侧","w"]]},
+ legs5:{name:"腿",type:"train",cardio:CARDIO_LOW,ex:[["单腿提踵","3×10–15/侧","b"],["胫骨前肌抬脚","3×15","b"],["单腿平衡","3×30秒/侧","s"],["单腿罗马尼亚硬拉","3×8/侧","w"],["深蹲（杠铃或高脚杯）","3×8–10","w"],["罗马尼亚硬拉","3×8–10","w"],["保加利亚分腿蹲","3×8/侧","w"],["杠铃臀推","3×8–10","w"]]},
+ shoulder:{name:"肩",type:"train",cardio:CARDIO_LOW,ex:[["悬挂专项","3×30秒","s"],["哑铃肩推","3×8–10","w"],["侧平举","3×12–15","w"],["面拉","3×15","w"],["俯身飞鸟","3×12–15","w"]]},
+ arms:{name:"手臂",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","4×2","b"],["俯卧撑阶梯 1-2-3-4-5","2×15","b"],["哑铃弯举","3×10–12","w"],["锤式弯举","3×10–12","w"],["绳索三头下压","3×10–12","w"],["过头臂屈伸","3×10–12","w"]]}
+};
+let selSet={},pendV={},sameUndo=null,axDraft=null,lpIdx=null;
+const KIND_N={w:"带重量",b:"自重",s:"按秒"};
+const SPLITS={"3":["pull","push","legs"],"2":["upper","lower"],"5":["chest","back","legs5","shoulder","arms"]};
+const sessions=()=>settings.sessions||SESS;
+const mySessions=()=>{if(!settings.sessions)settings.sessions=JSON.parse(JSON.stringify(SESS));return settings.sessions};
+const planKey=(rec,date)=>(rec&&rec.sess&&sessions()[rec.sess])?"s:"+rec.sess:String(planIdx(rec)??date.getDay());
+const withAdd=(p,rec,key)=>{if(!rec)return p;const add=(rec.addEx&&rec.addEx[key])||[],skip=(rec.skipEx&&rec.skipEx[key])||[];
+  if(!add.length&&!skip.length)return p;return Object.assign({},p,{ex:p.ex.filter(e=>skip.indexOf(e[0])<0).concat(add)})};
 const planOf=(rec,date)=>{
+  const fut=keyOf(date)>=todayKey;
+  if(fut&&rec&&rec.sess&&sessions()[rec.sess])return withAdd(sessions()[rec.sess],rec,"s:"+rec.sess);
   const k=planIdx(rec)??date.getDay();
-  if(keyOf(date)>=todayKey)return plans()[k]||OFF;
+  if(fut)return withAdd(plans()[k]||OFF,rec,String(k));
   if(rec&&rec.snap)return rec.snap;          // what was planned that day
   return PLAN_ORIG[k];                        // records made before plans were editable
 };
@@ -2732,7 +2808,7 @@ const kcalT=()=>kOf(isTrain());
 const waterT=()=>isTrain()?2500:2000;
 const proT=()=>settings.proT||110;
 
-function snap(){try{const p=curPlan();day.snap={name:p.name,type:p.type,ex:p.ex.map(e=>[e[0],e[1]]),cardio:p.cardio}}catch(e){}}
+function snap(){try{const p=curPlan();day.snap={name:p.name,type:p.type,ex:p.ex.map(e=>e.slice(0,4)),cardio:p.cardio}}catch(e){}}
 function save(){
   snap();day.at=Date.now();allDays[todayKey]=day; render();
   try{window.__cutHook&&window.__cutHook(totals(day).pro,proT())}catch(e){}
@@ -2981,24 +3057,14 @@ function render(){
   const sig=[1,2,3,4,5,6,0].map(k=>plans()[k].name).join("|");
   if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML="";[1,2,3,4,5,6,0].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=WD[k]+"："+plans()[k].name+(k===now.getDay()?"（今天原计划）":"");sel.appendChild(o)})}
   sel.value=String(planIdx(day)??now.getDay());
+  {let o=sel.querySelector('option[value="s"]');if(day.sess&&sessions()[day.sess]){if(!o){o=document.createElement("option");o.value="s";sel.insertBefore(o,sel.firstChild)}o.textContent="已选课："+sessions()[day.sess].name;sel.value="s"}else if(o)o.remove()}
   {const t=TEMPLATES.find(x=>x.id===(settings.plans?settings.tpl:"orig"));$("planName").textContent=t?"当前搭配："+t.name:"当前搭配：自定义";}
 
   // exercises
-  $("exList").innerHTML=plan.ex.length?plan.ex.map((e,i)=>{
-    const lf=day.lifts[i]||{}, last=lastLift(e[0]), tg=parseTarget(e[1]);
-    let hint="";const pr=isPR(e[0],lf);
-    if(last){
-      const lr=repsArr(last.r);
-      hint=`上次 ${last.date.getMonth()+1}/${last.date.getDate()}：${last.w?esc(last.w)+" kg × ":""}${esc(last.r||"")}`;
-      if(tg&&lr.length>=tg.sets&&lr.slice(0,tg.sets).every(n=>n>=tg.top))hint+=` <span class="tag">全部做满，今天加 1–2.5 kg</span>`;
-    }
-    return `<li class="${day.ex[i]?"done":""}"><input type="checkbox" id="ex${i}" data-i="${i}" ${day.ex[i]?"checked":""}><label class="name" for="ex${i}">${esc(e[0])}</label><span class="sets">${esc(e[1])}</span>
-      <div class="lift"><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="重量 kg" id="lw${i}" data-lw="${i}" value="${esc(lf.w??"")}" aria-label="${esc(e[0])} 重量">
-      <input type="text" class="reps" placeholder="每组次数 8,8,7" id="lr${i}" data-lr="${i}" value="${esc(lf.r??"")}" aria-label="${esc(e[0])} 每组次数">
-      ${last&&!lf.w&&!lf.r?`<button type="button" class="same" data-same="${i}">照上次</button>`:""}${pr?`<span class="tag pr">新纪录 ${pr} kg</span>`:""}
-      ${hint?`<span>${hint}</span>`:""}</div></li>`}).join("")
-    :`<li><span></span><span class="name">今天没有力量训练</span><span></span></li>`;
-  $("trainNote").textContent=isTrain()?"每组做到还剩 1–3 个；每组次数用逗号分开。所有组都做到次数上限，下次会提示加重。练前热身 5–10 分钟。":(goal()==="gain"?"休息日蛋白质照样吃够，碳水比训练日少一点就行，肌肉是在休息时长的。":"休息日碳水少一点：去掉训练前的香蕉，午餐米饭减到 100 g。");
+  renderSess();
+  $("exList").innerHTML=plan.ex.length?plan.ex.map((e,i)=>exRow(e,i)).join("")
+    :`<li><span></span><span class="name">今天没有力量训练，上面选一节课就能开始记</span><span></span></li>`;
+  $("trainNote").textContent=isTrain()?"做完一组就点那一组，数字已经按上次填好。数不对用 −/＋ 改刚点的那组，再点一次选中的组可以撤销。长按动作名可以把它从这节课拿掉。":(goal()==="gain"?"休息日蛋白质照样吃够，碳水比训练日少一点就行，肌肉是在休息时长的。":"休息日碳水少一点：去掉训练前的香蕉，午餐米饭减到 100 g。");
   $("cardioText").textContent=plan.cardio+(goal()==="gain"?" 增肌期有氧不用多：每周 2–3 次、每次 20–30 分钟就够，步数保持 7,000–9,000。":"");
 
   // work-day hint + rest timer
@@ -3120,8 +3186,8 @@ window.__cutWeek=()=>{try{renderWeek()}catch(e){}};
 window.__cutToday=()=>{const p=planOf(day,dateOf(todayKey));return {name:p.name,train:p.type==="train"}};
 window.__cutLight=keys=>{const P=plans(),ord=[3,6,0,1,2,4,5];let w=ord.find(i=>P[i]&&P[i].type!=="train"&&P[i].ex.length);if(w==null)w=ord.find(i=>P[i]&&P[i].type!=="train");if(w==null)return null;
   let n=0;keys.forEach(k=>{if(k<todayKey)return;const d=dateOf(k),p=planOf(recOf(k),d);if(p.type!=="train")return;
-    if(k===todayKey){const cur=planIdx(day)??now.getDay(),by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[w];delete by[w];
-      day.exBy=by;day.planDay=(w===now.getDay())?null:w;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save()}
+    if(k===todayKey){const cur=planKey(day,now),by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[w];delete by[w];
+      day.exBy=by;day.sess=null;day.planDay=(w===now.getDay())?null:w;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save()}
     else{const r=ensureRec(k);r.planDay=(w===d.getDay())?null:w;saveRec(k,r)}
     syncPlanFor(k);n++});
   if(n)try{render()}catch(e){}
@@ -3238,10 +3304,133 @@ $("cAdd").addEventListener("click",()=>{
 /* ---------- events ---------- */
 $("date").textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${WD[now.getDay()]}`;
 
-function switchToday(v){const cur=planIdx(day)??now.getDay();if(v===cur)return;const by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[v];delete by[v];
-  day.exBy=by;day.planDay=(v===now.getDay())?null:v;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save();syncPlanFor(todayKey);
+function switchToday(v){const cur=planKey(day,now);if(String(v)===cur)return;const by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[v];delete by[v];
+  day.exBy=by;day.sess=null;day.planDay=(v===now.getDay())?null:v;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save();syncPlanFor(todayKey);
   try{window.__toastAny&&window.__toastAny("今天改成「"+plans()[v].name+"」，健身日历已更新"+(keep?"，之前的记录还在":""))}catch(e){}}
-$("planSel").addEventListener("change",e=>switchToday(+e.target.value));
+$("planSel").addEventListener("change",e=>{if(e.target.value==="s")return;switchToday(+e.target.value)});
+/* ---------- 快速记训练 ---------- */
+function exKind(e){if(e[2])return e[2];const t=e[0]+" "+e[1];
+  if(/秒|悬挂|平板|平衡|静态|靠墙/.test(t))return "s";
+  if(/俯卧撑|引体|死虫|卷腹|反向划船|开合跳|跳绳|波比|登山|抬脚|鸟狗|自重/.test(t))return "b";return "w"}
+function setCount(e){const m=String(e[1]).match(/^\s*(\d+)\s*[×xX*]/);return m?Math.max(1,Math.min(+m[1],10)):3}
+function baseVal(e){const m=String(e[1]).match(/[×xX*]\s*(\d+)/);if(m)return +m[1];if(e[3])return +e[3];const k=exKind(e);return k==="s"?30:k==="b"?5:10}
+function doneArr(lf){if(!lf)return [];if(Array.isArray(lf.sets))return lf.sets.slice();return repsArr(lf.r)}
+function planVals(e,last){const n=setCount(e),la=doneArr(last).filter(v=>v>0),b=baseVal(e);
+  return Array.from({length:n},(_,k)=>la[k]>0?la[k]:(la.length?la[la.length-1]:b))}
+function curSets(i,e){const lf=day.lifts[i]||{},n=setCount(e);let a=Array.isArray(lf.sets)?lf.sets.slice():repsArr(lf.r);
+  while(a.length<n)a.push(null);return a}
+function pendVal(i,k,pv){const v=pendV[i+":"+k];return v!=null?v:pv[k]}
+function writeSets(i,e,a){const L=(day.lifts[i]=day.lifts[i]||{});L.sets=a;const d=a.filter(v=>v>0);L.r=d.join(",");
+  if(!d.length&&!L.w){delete day.lifts[i]}day.ex[i]=d.length>=setCount(e)}
+function exRow(e,i){
+  const lf=day.lifts[i]||{},last=lastLift(e[0]),kind=exKind(e),unit=kind==="s"?"秒":"",pv=planVals(e,last),a=curSets(i,e);
+  if(selSet[i]==null){let k=a.findIndex(v=>v==null);selSet[i]=k<0?a.length-1:k}
+  const sel=selSet[i],tg=parseTarget(e[1]),pr=isPR(e[0],lf);
+  let hint="";if(last){const lw=last.w&&kind==="w"?esc(last.w)+" kg × ":"",lr=doneArr(last).filter(v=>v>0);
+    hint=`上次 ${last.date.getMonth()+1}/${last.date.getDate()}：${lw}${esc(lr.join(","))}${unit}`;
+    if(kind==="w"&&tg&&lr.length>=tg.sets&&lr.slice(0,tg.sets).every(n=>n>=tg.top))hint+=` <span class="tag">全部做满，今天加 1–2.5 kg</span>`}
+  const wv=lf.w!=null&&lf.w!==""?lf.w:(last&&last.w?last.w:"");
+  const chips=a.map((v,k)=>{const on=v!=null&&v>0,val=on?v:pendVal(i,k,pv);
+    return `<button type="button" class="setb${on?" on":""}${k===sel?" sel":""}" data-set="${i}:${k}" aria-pressed="${on}" aria-label="第 ${k+1} 组 ${val}${unit||"次"}">${val}${unit?`<small>${unit}</small>`:""}</button>`}).join("");
+  return `<li class="${day.ex[i]?"done":""}"><input type="checkbox" id="ex${i}" data-i="${i}" ${day.ex[i]?"checked":""}><label class="name" for="ex${i}" data-lp="${i}">${esc(e[0])}<span class="kindtag">${KIND_N[kind]}</span></label><span class="sets">${esc(e[1])}</span>
+    <div class="lift qk">
+      ${kind==="w"?`<div class="qk-row"><span class="wstep"><button type="button" data-wstep="-" data-wi="${i}" aria-label="${esc(e[0])} 重量减">−</button><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="kg" id="lw${i}" data-lw="${i}" value="${esc(wv)}" class="${lf.w!=null&&lf.w!==""?"":"pre"}" aria-label="${esc(e[0])} 重量 kg"><span>kg</span><button type="button" data-wstep="+" data-wi="${i}" aria-label="${esc(e[0])} 重量加">＋</button></span></div>`:""}
+      <div class="qk-row"><div class="setrow">${chips}</div><span class="adj"><button type="button" data-adj="-1" data-ai="${i}" aria-label="第 ${sel+1} 组减">−</button><span>第 ${sel+1} 组</span><button type="button" data-adj="1" data-ai="${i}" aria-label="第 ${sel+1} 组加">＋</button></span></div>
+      ${hint||pr?`<span class="lasthint">${hint}${pr?` <span class="tag pr">新纪录 ${pr} kg</span>`:""}</span>`:""}
+    </div></li>`}
+function renderSess(){
+  const sp=SPLITS[settings.split]?settings.split:"3";
+  document.querySelectorAll("#splitSeg [data-split]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.split===sp)));
+  const S=sessions();
+  $("sessBtns").innerHTML=SPLITS[sp].map(id=>S[id]?`<button type="button" data-sess="${id}" aria-pressed="${day.sess===id}">${esc(S[id].name)}</button>`:"").join("")+
+    (day.sess?`<button type="button" class="wk" data-sess="">回到周计划：${esc((plans()[planIdx(day)??now.getDay()]||OFF).name)}</button>`:"");
+  const has=curPlan().ex.length;$("sameAll").hidden=!has;$("sameUndo").hidden=!sameUndo;$("addEx").hidden=false;
+}
+function switchSess(id){
+  const cur=planKey(day,now),target=id&&sessions()[id]?"s:"+id:String(planIdx(day)??now.getDay());if(cur===target)return;
+  const by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[target];delete by[target];
+  day.exBy=by;day.sess=id||null;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};selSet={};pendV={};sameUndo=null;
+  save();syncPlanFor(todayKey);
+  try{window.__toastAny&&window.__toastAny(id?"今天上「"+sessions()[id].name+"」"+(keep?"，之前点过的还在":""):"回到原来的周计划")}catch(e){}}
+function remapToday(before){const p=curPlan(),ex={},lifts={};
+  p.ex.forEach((e,i)=>{const j=before.indexOf(e[0]);if(j>=0){if(day.ex[j])ex[i]=day.ex[j];if(day.lifts[j])lifts[i]=day.lifts[j]}});
+  day.ex=ex;day.lifts=lifts;selSet={};pendV={}}
+$("splitSeg").addEventListener("click",e=>{const b=e.target.closest("[data-split]");if(!b)return;settings.split=b.dataset.split;saveSettings()});
+$("sessBtns").addEventListener("click",e=>{const b=e.target.closest("[data-sess]");if(!b)return;switchSess(b.dataset.sess)});
+$("sameAll").addEventListener("click",()=>{const p=curPlan();if(!p.ex.length)return;
+  sameUndo={ex:JSON.parse(JSON.stringify(day.ex||{})),lifts:JSON.parse(JSON.stringify(day.lifts||{}))};let fresh=0;
+  p.ex.forEach((e,i)=>{const last=lastLift(e[0]);if(!last)fresh++;const v=planVals(e,last),L=day.lifts[i]||{};
+    day.lifts[i]={w:(L.w!=null&&L.w!=="")?L.w:(last&&last.w?last.w:""),sets:v,r:v.join(",")};day.ex[i]=true});
+  selSet={};pendV={};save();
+  try{window.__toastAny&&window.__toastAny("整场记好了"+(fresh?"，其中 "+fresh+" 个动作没有上次记录，按计划的数字记的":"")+"。有不一样的点那一组改")}catch(e){}});
+$("sameUndo").addEventListener("click",()=>{if(!sameUndo)return;day.ex=sameUndo.ex;day.lifts=sameUndo.lifts;sameUndo=null;selSet={};pendV={};save()});
+$("exList").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const p=curPlan();
+  if(b.dataset.set){const [i,k]=b.dataset.set.split(":").map(Number),ex=p.ex[i];if(!ex)return;
+    const last=lastLift(ex[0]),pv=planVals(ex,last),a=curSets(i,ex);
+    if(a[k]==null){a[k]=pendVal(i,k,pv);delete pendV[i+":"+k];selSet[i]=k;
+      if(exKind(ex)==="w"){const L=(day.lifts[i]=day.lifts[i]||{});if((L.w==null||L.w==="")&&last&&last.w)L.w=last.w}
+      writeSets(i,ex,a);
+      if(settings.restAuto!==false&&a.some(v=>v==null))startRest(90)}
+    else if(selSet[i]===k){a[k]=null;writeSets(i,ex,a)}
+    else selSet[i]=k;
+    save();return}
+  if(b.dataset.adj){const i=+b.dataset.ai,ex=p.ex[i];if(!ex)return;const k=selSet[i]??0,st=(exKind(ex)==="s"?5:1)*(+b.dataset.adj),a=curSets(i,ex);
+    if(a[k]!=null&&a[k]>0){a[k]=Math.max(1,a[k]+st);writeSets(i,ex,a)}
+    else{const pv=planVals(ex,lastLift(ex[0]));pendV[i+":"+k]=Math.max(1,pendVal(i,k,pv)+st)}
+    save();return}
+  if(b.dataset.wstep){const i=+b.dataset.wi,ex=p.ex[i];if(!ex)return;const L=(day.lifts[i]=day.lifts[i]||{}),last=lastLift(ex[0]);
+    let w=parseFloat(L.w!=null&&L.w!==""?L.w:(last&&last.w)||0)||0;const st=w>=10?2.5:1;w=Math.max(0,w+(b.dataset.wstep==="+"?st:-st));
+    L.w=w?String(Math.round(w*10)/10):"";save();return}
+});
+/* 长按动作名：从这节课拿掉 */
+(function(){let t=null,fired=false;const list=$("exList");
+  const clear=()=>{clearTimeout(t);t=null};
+  list.addEventListener("pointerdown",e=>{const l=e.target.closest("[data-lp]");if(!l)return;fired=false;clear();
+    t=setTimeout(()=>{fired=true;openRm(+l.dataset.lp)},550)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>list.addEventListener(ev,clear));
+  list.addEventListener("pointermove",e=>{if(t&&(Math.abs(e.movementX)>6||Math.abs(e.movementY)>6))clear()});
+  list.addEventListener("click",e=>{if(fired&&e.target.closest("[data-lp]")){e.preventDefault();fired=false}},true);
+  list.addEventListener("contextmenu",e=>{if(e.target.closest("[data-lp]"))e.preventDefault()});
+})();
+function openRm(i){const ex=curPlan().ex[i];if(!ex)return;lpIdx=i;
+  $("rmT").textContent="把「"+ex[0]+"」从「"+curPlan().name+"」拿掉？";$("rmSheet").hidden=false;
+  const b=$("rmSheet").querySelector('[data-rm="keep"]');b&&b.focus()}
+$("rmSheet").addEventListener("click",e=>{
+  if(e.target===$("rmSheet")){$("rmSheet").hidden=true;return}
+  const b=e.target.closest("[data-rm]");if(!b)return;$("rmSheet").hidden=true;if(b.dataset.rm==="cancel")return;
+  const p=curPlan(),ex=p.ex[lpIdx];if(!ex)return;const name=ex[0],key=planKey(day,now),before=p.ex.map(x=>x[0]);
+  const add=(day.addEx&&day.addEx[key])||[],ai=add.findIndex(x=>x[0]===name);
+  if(ai>=0){add.splice(ai,1)}
+  if(b.dataset.rm==="keep"||ai>=0){
+    if(ai<0){if(day.sess){const S=mySessions()[day.sess];S.ex=S.ex.filter(x=>x[0]!==name)}
+      else{const P=myPlans()[planIdx(day)??now.getDay()];P.ex=P.ex.filter(x=>x[0]!==name);settings.tpl=null}}
+  }
+  if(b.dataset.rm==="today"&&ai<0){day.skipEx=day.skipEx||{};(day.skipEx[key]=day.skipEx[key]||[]).push(name)}
+  remapToday(before);saveSettings();save();
+  try{window.__toastAny&&window.__toastAny(b.dataset.rm==="keep"?"「"+name+"」以后不在这节课里了，以前的记录还在":"今天先不练「"+name+"」")}catch(e){}});
+/* ＋ 加动作 */
+function axKind(){const b=$("axKind").querySelector('[aria-pressed="true"]');return b?b.dataset.k:"w"}
+function axPh(){$("axSets").placeholder=axKind()==="s"?"3×30秒":"3×10"}
+$("axOpen").addEventListener("click",()=>{const f=$("axForm");f.hidden=!f.hidden;$("axAsk").hidden=true;
+  if(!f.hidden){const dl=$("axLib");if(!dl.childElementCount)dl.innerHTML=DB.map(x=>`<option value="${esc(x[0])}">`).join("");$("axName").focus()}});
+$("axCancel").addEventListener("click",()=>{$("axForm").hidden=true;$("axForm").reset()});
+$("axKind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;$("axKind").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));axPh()});
+$("axName").addEventListener("change",()=>{const n=$("axName").value.trim(),d=DB.find(x=>x[0]===n);if(!d)return;
+  const k=exKind([d[0],d[2]]);$("axKind").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k===k)));if(!$("axSets").value&&/\d/.test(d[2]))$("axSets").value=d[2];axPh()});
+$("axForm").addEventListener("submit",e=>{e.preventDefault();const n=$("axName").value.trim();if(!n)return;
+  if(curPlan().ex.some(x=>x[0]===n)){try{window.__toastAny&&window.__toastAny("「"+n+"」已经在今天的列表里了")}catch(err){}return}
+  const k=axKind();let st=$("axSets").value.trim().replace(/[xX*]/g,"×").replace(/(\d)\s*-\s*(\d)/g,"$1–$2");if(!st)st=k==="s"?"3×30秒":"3×10";
+  axDraft=[n,st,k];$("axAskT").textContent="「"+n+"」只今天练，还是以后「"+curPlan().name+"」都带上？";$("axForm").hidden=true;$("axAsk").hidden=false});
+$("axAsk").addEventListener("click",e=>{const b=e.target.closest("[data-ax]");if(!b||!axDraft)return;const d=axDraft,mode=b.dataset.ax;
+  $("axAsk").hidden=true;axDraft=null;$("axForm").reset();axPh();
+  $("axKind").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k==="w")));
+  if(mode==="cancel")return;const key=planKey(day,now);
+  if(day.skipEx&&day.skipEx[key])day.skipEx[key]=day.skipEx[key].filter(x=>x!==d[0]);
+  if(mode==="keep"){if(day.sess)mySessions()[day.sess].ex.push(d);else{myPlans()[planIdx(day)??now.getDay()].ex.push(d);settings.tpl=null}saveSettings()}
+  else{day.addEx=day.addEx||{};(day.addEx[key]=day.addEx[key]||[]).push(d)}
+  save();try{window.__toastAny&&window.__toastAny(mode==="keep"?"加好了，以后「"+curPlan().name+"」都会带上「"+d[0]+"」":"加好了，「"+d[0]+"」只在今天")}catch(err){}});
+
 $("exList").addEventListener("change",e=>{const i=e.target.dataset.i;if(i!=null){day.ex[i]=e.target.checked;save()}});
 $("exList").addEventListener("input",e=>{
   const t=e.target;
@@ -3380,7 +3569,7 @@ const ORDER=[1,2,3,4,5,6,0];
 const myPlans=()=>{if(!settings.plans)settings.plans=JSON.parse(JSON.stringify(PLAN_ORIG));return settings.plans};
 function mutate(k,fn){
   const P=myPlans(), todayK=planIdx(day)??now.getDay();
-  const before=k===todayK?P[k].ex.map(e=>e[0]):null;
+  const before=(k===todayK&&!day.sess)?P[k].ex.map(e=>e[0]):null;
   fn(P[k]); settings.tpl=null;
   if(before){ // keep today's ticks and weights attached to the same exercises
     const ex={},lifts={};
@@ -3419,7 +3608,7 @@ $("planEditor").addEventListener("click",e=>{
     if(!b.dataset.armed){b.dataset.armed="1";const o=b.textContent;b.textContent="再点一次确认替换整周安排";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o}},4000);return}
     const todayK=planIdx(day)??now.getDay(), before=plans()[todayK].ex.map(x=>x[0]);
     settings.plans=JSON.parse(JSON.stringify(t.days));settings.tpl=t.id;
-    const ex={},lifts={};settings.plans[todayK].ex.forEach((x,i)=>{const j=before.indexOf(x[0]);if(j>=0){if(day.ex[j])ex[i]=day.ex[j];if(day.lifts[j])lifts[i]=day.lifts[j]}});day.ex=ex;day.lifts=lifts;
+    if(!day.sess){const ex={},lifts={};settings.plans[todayK].ex.forEach((x,i)=>{const j=before.indexOf(x[0]);if(j>=0){if(day.ex[j])ex[i]=day.ex[j];if(day.lifts[j])lifts[i]=day.lifts[j]}});day.ex=ex;day.lifts=lifts}
     save();saveSettings();renderEditor();return}
   if(b.dataset.wd!=null){edDay=+b.dataset.wd;renderEditor();return}
   if(b.dataset.m){libM=b.dataset.m;renderEditor();return}
@@ -5061,6 +5250,13 @@ render();calc();
   const LKEY="expenses-v1";
   let months={},budget=0,wk={},wkOpen=false,col=null,setRef=null,draft={amt:"",note:"",cat:"餐饮",date:""},showAll=false,formOpen=false;
   try{const c=JSON.parse(localStorage.getItem(LKEY)||"null");if(c){months=c.months||{};budget=c.budget||0;wk=c.wk||{}}}catch(e){}
+  // 待同步：云端数据到之前记下的几笔。收到云端数据后合并进去再保存
+  const PKEY="expenses-pending-v1";let pend=[],live=false,liveTm=null;
+  try{const p=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(p))pend=p.filter(x=>x&&x.id&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&+x.amt>0)}catch(e){}
+  function savePend(){try{localStorage.setItem(PKEY,JSON.stringify(pend))}catch(e){}}
+  function withPend(m){pend.forEach(x=>{const mk=x.date.slice(0,7),l=m[mk]=m[mk]||[];if(!l.some(y=>y.id===x.id))l.push(x)});return m}
+  function flushPend(){if(!live||!col||!pend.length)return;const now=pend.slice();
+    [...new Set(now.map(x=>x.date.slice(0,7)))].forEach(mk=>saveMonth(mk,()=>{pend=pend.filter(x=>!(x.date.slice(0,7)===mk&&now.some(y=>y.id===x.id)));savePend()}))}
   const pad=n=>String(n).padStart(2,"0");
   const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   const parse=k=>{const p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2])};
@@ -5072,11 +5268,15 @@ render();calc();
   function all(){return Object.values(months).reduce((a,l)=>a.concat(l||[]),[])}
   function cache(){try{localStorage.setItem(LKEY,JSON.stringify({months,budget,wk}))}catch(e){}}
   const chains={};
-  function saveMonth(mk){cache();if(!col)return;const body={list:months[mk]||[]};
-    chains[mk]=(chains[mk]||Promise.resolve()).then(()=>col.doc(mk).set(body)).catch(()=>toast("开支没保存上，稍后再试"))}
+  function saveMonth(mk,ok){cache();if(!col)return;const body={list:(months[mk]||[]).slice()};
+    chains[mk]=(chains[mk]||Promise.resolve()).then(()=>col.doc(mk).set(body)).then(()=>{if(ok)ok()}).catch(()=>toast("开支没保存上，稍后再试"))}
   function saveBudget(){cache();if(setRef)setRef.set({budget,wk:JSON.parse(JSON.stringify(wk))}).catch(()=>{})}
-  function add(e){const mk=e.date.slice(0,7);(months[mk]=months[mk]||[]).push(e);saveMonth(mk);render();notify();return e.id}
-  function remove(id){for(const mk of Object.keys(months)){const b=months[mk].length;months[mk]=months[mk].filter(x=>x.id!==id);if(months[mk].length!==b){saveMonth(mk);break}}render();notify()}
+  function add(e){const mk=e.date.slice(0,7);(months[mk]=months[mk]||[]).push(e);
+    if(live||!(window.claude&&window.claude.use))saveMonth(mk);else{pend.push(e);savePend();cache()}
+    render();notify();return e.id}
+  function remove(id){if(pend.some(x=>x.id===id)){pend=pend.filter(x=>x.id!==id);savePend();
+      if(!live){for(const mk of Object.keys(months))months[mk]=months[mk].filter(x=>x.id!==id);cache();render();notify();return}}
+    for(const mk of Object.keys(months)){const b=months[mk].length;months[mk]=months[mk].filter(x=>x.id!==id);if(months[mk].length!==b){saveMonth(mk);break}}render();notify()}
   function notify(){try{window.__savingsRender&&window.__savingsRender()}catch(e){}try{window.__overview&&window.__overview()}catch(e){}}
   function sumBetween(a,b){return all().filter(x=>x.date>=a&&x.date<=b).reduce((s,x)=>s+x.amt,0)}
   function weekOf(wsk){const now=new Date();if(!wsk){const w=new Date(now);w.setDate(now.getDate()-((now.getDay()+6)%7));wsk=ymd(w)}
@@ -5095,6 +5295,17 @@ render();calc();
     cats:()=>CATS.map(c=>c[0]),hue:c=>hueOf(c),week:wsk=>weekOf(wsk),budget:()=>budget,money:money,
     add:(amt,cat,note,date,src)=>add({id:uid(),date:date||ymd(new Date()),amt:Math.round(amt*100)/100,cat:cat||"其他",note:note||"",src:src||""}),
     remove:remove,
+    // 常记：最近 60 天里记过的小额项目，按次数和新旧排；金额用最近一次的
+    freq:n=>{const f=new Date();f.setDate(f.getDate()-60);const a=ymd(f),g={};
+      all().forEach((x,i)=>{const k=(x.note||"").trim();if(!k||k.length>10||x.date<a||x.src)return;const o=g[k]=g[k]||{note:k,n:0,d:"",i:0};o.n++;if(x.date>=o.d){o.d=x.date;o.i=i;o.amt=x.amt;o.cat=x.cat}});
+      return Object.values(g).filter(o=>o.amt<=60).sort((p,q)=>q.n-p.n||(q.d<p.d?-1:q.d>p.d?1:q.i-p.i)).slice(0,n||6)},
+    catOrder:()=>{const f=new Date();f.setDate(f.getDate()-60);const a=ymd(f),c={};all().forEach(x=>{if(x.date>=a)c[x.cat]=(c[x.cat]||0)+1});
+      return CATS.map((x,i)=>[x[0],i]).sort((p,q)=>(c[q[0]]||0)-(c[p[0]]||0)||p[1]-q[1]).map(x=>x[0])},
+    // 按备注猜分类：先看自己以前怎么记的，再看关键词
+    guess:t=>{t=(t||"").trim().toLowerCase();if(!t)return null;const h=all().filter(x=>x.note).sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:0);
+      const e=h.find(x=>x.note.trim().toLowerCase()===t);if(e)return e.cat;
+      const K=[["美容护肤",/护肤|面膜|唇膏|口红|身体乳|防晒|精华|医美|美甲|美容|剪头|理发|染发|粉底|香水/],["医疗",/药|体检|医保|看病|牙|诊所|bupa|medicare/],["交通",/打车|地铁|火车|公交|加油|停车|机票|uber|didi|opal/],["娱乐",/电影|ktv|攀岩|演唱会|门票|游戏|酒吧|展览/],["日用",/纸巾|湿巾|洗衣|牙膏|洗发|沐浴|垃圾袋|电池/],["购物",/衣服|裤|裙|鞋|包包|外套|帽|眼镜|首饰/],["学习",/书|课程|考试|pte|文具/],["社交礼物",/礼物|红包|请客/],["买菜",/豆奶|牛奶|鸡蛋|蔬菜|水果|超市|买菜|coles|woolworths|woolies|aldi/],["餐饮",/饭|面|粉|奶茶|咖啡|早餐|午餐|晚餐|外卖|烧卖|馄饨|饺|寿司|火锅|蛋糕|面包|甜品|汤|拉面|烧烤|coffee|lunch|dinner/]];
+      const k=K.find(x=>x[1].test(t));return k?k[0]:null},
     day:k=>sumBetween(k,k),range:(a,b)=>sumBetween(a,b),
     weeklyAvg:()=>{const now=new Date(),list=all();if(!list.length)return null;const first=list.map(x=>x.date).sort()[0];
       const a=new Date(now);a.setDate(now.getDate()-27);let ak=ymd(a);if(first>ak)ak=first;const w=Math.max(1,(now-parse(ak))/6048e5+1/7);
@@ -5196,9 +5407,11 @@ render();calc();
     return user.id().then(id=>{if(!id)return;
       const c=db.doc("data/users/"+id+"/spend").collection("months");setRef=db.doc("data/users/"+id+"/spendcfg");let first=true;
       c.onSnapshot(s=>{
-        if(first&&s.empty&&!s.metadata.fromCache){first=false;col=c;Object.keys(months).forEach(saveMonth);return}
+        if(first&&s.empty&&!s.metadata.fromCache){first=false;col=c;live=true;withPend(months);Object.keys(months).forEach(mk=>saveMonth(mk));flushPend();render();notify();return}
         if(!s.metadata.fromCache)first=false;col=c;if(s.metadata.hasPendingWrites)return;
-        const m={};s.docs.forEach(d=>{const v=d.data();if(v&&v.list)m[d.id]=JSON.parse(JSON.stringify(v.list))});months=m;cache();render();notify()},()=>{col=null});
+        const m={};s.docs.forEach(d=>{const v=d.data();if(v&&v.list)m[d.id]=JSON.parse(JSON.stringify(v.list))});months=withPend(m);cache();render();notify();
+        if(!s.metadata.fromCache){live=true;clearTimeout(liveTm)}else if(!live&&!liveTm)liveTm=setTimeout(()=>{live=true;flushPend()},5000);
+        flushPend()},()=>{col=null;live=false});
       setRef.onSnapshot(s=>{if(s.exists&&!s.metadata.hasPendingWrites){const v=JSON.parse(JSON.stringify(s.data()));budget=+v.budget||0;wk=v.wk||{};cache();render();notify()}},()=>{});
     });
   }).catch(()=>{});
@@ -6813,15 +7026,34 @@ html #qkSheet #qkAmt{width:auto!important;flex:1;min-width:0;border:0!important;
 .qk-amt input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;font:inherit;font-size:2rem;font-weight:600;color:var(--ink);padding:6px 0;outline:none}
 .qk-cats{display:flex;flex-wrap:wrap;gap:8px}
 .qk-cats button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
-.qk-cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.qk-cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .qk-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--paper);color:var(--ink)}
-.qk-save{border:0;border-radius:14px;padding:14px;font:inherit;font-size:1.05rem;font-weight:700;background:var(--accent);color:#fff;cursor:pointer}
+.qk-save{border:0;border-radius:14px;padding:14px;font:inherit;font-size:1.05rem;font-weight:700;background:var(--accent);color:var(--on-accent,#fff);cursor:pointer}
 .qk-save:disabled{background:var(--trough,var(--line));color:var(--muted);cursor:not-allowed}
 .qk-or{font-size:.8rem;color:var(--muted);margin:2px 0 -4px}
 .qk-more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .qk-more button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:14px;padding:10px 4px;font:inherit;font-size:.8rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 .qk-more button i{font-style:normal;font-size:1.3rem}
 .qk-more button[hidden]{display:none}
+.qk-lbl{margin:0 0 -6px;font-size:.8rem;color:var(--muted)}
+.qk-lbl[hidden],.qk-fast[hidden],.qk-undo[hidden]{display:none!important}
+.qk-fast{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:3px 18px;flex:none}
+.qk-fast::-webkit-scrollbar{display:none}
+.qk-fast button{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-size:.9rem;cursor:pointer;display:flex;align-items:center;gap:6px}
+.qk-fast b{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.qk-amtr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.qk-amtr .qk-save{padding:0 22px}
+.qk-days{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qk-days button,.qk-days input{width:auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:40px;font:inherit;font-size:.86rem;cursor:pointer}
+.qk-days input{flex:1 1 130px;min-width:0;font-size:16px}
+.qk-days button[aria-pressed="true"],.qk-days input.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.qk-again{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:11px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
+.qk-again:disabled{color:var(--muted);cursor:not-allowed}
+.qk .sheet-box{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}
+.qk-undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,480px);background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.qk-undo.qk-up{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.qk-undo button{flex:none;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-width:56px;min-height:44px;cursor:pointer}
+.qk :is(button,input):focus-visible,.qk-undo button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.qk-fab{transition:none}}
 /* 新拟物：和背景同色鼓起，强调色只给主按钮和关键数字 */
 
@@ -6830,7 +7062,7 @@ html[data-look] .qk-save:disabled{background:var(--trough,var(--line))!important
 (function(){
   var $=function(id){return document.getElementById(id)};
   var root=$("todayView");if(!root)return;
-  var D=window.__I18N_EN;if(D){var add={"下一件事":"Up next","今天还有":"Left today","件":"","查看计划":"See plan","加一件":"Add one","完成":"Done","今天的计划都完成了":"All done for today","今天还没有计划":"No plans for today yet","本周还能花":"Left to spend this week","本周已超支":"Over budget this week","本周花了":"Spent this week","预算":"Budget","今天花了":"Spent today","今天省下":"Saved today","设个每周预算":"Set a weekly budget","记一笔":"Log","花了多少":"How much","买了什么（可不填）":"What was it (optional)","保存":"Save","或者记别的":"Or log something else","打卡习惯":"Habit","吃了什么":"Food","备忘":"Memo","心情":"Mood","关闭":"Close","记下了":"Logged","本周还能花 ":"left this week: ","现在":"Now"};for(var k in add)if(!(k in D))D[k]=add[k]}
+  var D=window.__I18N_EN;if(D){var add={"下一件事":"Up next","常记（点一下就记好）":"Usual (tap to log)","保存，再记一笔":"Save and log another","昨天":"Yesterday","前天":"2 days ago","撤销":"Undo","已撤销":"Undone","今天还有":"Left today","件":"","查看计划":"See plan","加一件":"Add one","完成":"Done","今天的计划都完成了":"All done for today","今天还没有计划":"No plans for today yet","本周还能花":"Left to spend this week","本周已超支":"Over budget this week","本周花了":"Spent this week","预算":"Budget","今天花了":"Spent today","今天省下":"Saved today","设个每周预算":"Set a weekly budget","记一笔":"Log","花了多少":"How much","买了什么（可不填）":"What was it (optional)","保存":"Save","或者记别的":"Or log something else","打卡习惯":"Habit","吃了什么":"Food","备忘":"Memo","心情":"Mood","关闭":"Close","记下了":"Logged","本周还能花 ":"left this week: ","现在":"Now"};for(var k in add)if(!(k in D))D[k]=add[k]}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function pad(n){return String(n).padStart(2,"0")}
   function tkey(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -6889,22 +7121,40 @@ html[data-look] .qk-save:disabled{background:var(--trough,var(--line))!important
   var sh=el("div","sheet qk");sh.id="qkSheet";sh.hidden=true;sh.setAttribute("role","dialog");sh.setAttribute("aria-modal","true");sh.setAttribute("aria-labelledby","qkTitle");
   var box=el("form","sheet-box");box.noValidate=true;sh.appendChild(box);document.body.appendChild(sh);
   var h=el("div","qk-h"),ht=el("b",null,"记一笔"),hx=el("button","qk-x","×");ht.id="qkTitle";hx.type="button";hx.id="qkClose";hx.setAttribute("aria-label","关闭");h.appendChild(ht);h.appendChild(hx);box.appendChild(h);
-  var amtW=el("label","qk-amt"),amt=el("input");amtW.appendChild(el("span",null,"$"));amt.type="number";amt.id="qkAmt";amt.inputMode="decimal";amt.min="0";amt.step="0.01";amt.placeholder="0.00";amt.setAttribute("aria-label","花了多少");amtW.appendChild(amt);box.appendChild(amtW);
+  var amtW=el("label","qk-amt"),amt=el("input");amtW.appendChild(el("span",null,"$"));amt.type="number";amt.id="qkAmt";amt.inputMode="decimal";amt.min="0";amt.step="0.01";amt.placeholder="0.00";amt.setAttribute("aria-label","花了多少");amtW.appendChild(amt);
+  var fastL=el("p","qk-lbl","常记（点一下就记好）"),fast=el("div","qk-fast");fast.setAttribute("role","group");fast.setAttribute("aria-label","常记");box.appendChild(fastL);box.appendChild(fast);
+  var amtR=el("div","qk-amtr"),save=el("button","qk-save","保存");save.type="submit";save.id="qkSave";amtR.appendChild(amtW);amtR.appendChild(save);box.appendChild(amtR);
   var cats=el("div","qk-cats");cats.setAttribute("role","group");cats.setAttribute("aria-label","分类");box.appendChild(cats);
-  var note=el("input","qk-note");note.type="text";note.id="qkNote";note.maxLength=80;note.placeholder="买了什么（可不填）";note.setAttribute("aria-label","买了什么（可不填）");box.appendChild(note);
-  var save=el("button","qk-save","保存");save.type="submit";save.id="qkSave";box.appendChild(save);
+  var note=el("input","qk-note");note.type="text";note.id="qkNote";note.maxLength=80;note.placeholder="买了什么，可写「奶茶 12.5」";note.setAttribute("aria-label","买了什么，可不填；也可以连金额一起写，比如 奶茶 12.5");note.setAttribute("enterkeyhint","done");box.appendChild(note);
+  var dayR=el("div","qk-days");dayR.setAttribute("role","group");dayR.setAttribute("aria-label","哪一天");box.appendChild(dayR);
+  var again=el("button","qk-again","保存，再记一笔");again.type="button";again.id="qkAgain";box.appendChild(again);
   box.appendChild(el("p","qk-or","或者记别的"));
   var more=el("div","qk-more");box.appendChild(more);
   var cat=null;try{cat=localStorage.getItem("qk-last-cat")}catch(e){}
-  function drawCats(){cats.textContent="";var E=window.__expenses,list=E?E.cats():[];if(!list.length)list=["其他"];if(list.indexOf(cat)<0)cat=list[0];
-    list.forEach(function(c,i){var b=el("button",null,c);b.type="button";b.id="qkC"+i;b.setAttribute("aria-pressed",String(c===cat));b.onclick=function(){cat=c;drawCats()};cats.appendChild(b)})}
-  function check(){var v=parseFloat(amt.value);save.disabled=!(v>0)}
-  amt.oninput=check;
+  var touched=false,date=null,order=[];
+  function dayOf(n){var d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function drawDays(){dayR.textContent="";var ds=[["今天",0],["昨天",1],["前天",2]],hit=false;
+    ds.forEach(function(x){var k=dayOf(x[1]),on=(date||dayOf(0))===k,b=el("button",null,x[0]);if(on)hit=true;b.type="button";b.id="qkD"+x[1];b.setAttribute("aria-pressed",String(on));b.onclick=function(){date=x[1]?k:null;drawDays()};dayR.appendChild(b)});
+    var i=el("input");i.type="date";i.id="qkDate";i.max=dayOf(0);i.value=date||dayOf(0);i.setAttribute("aria-label","选别的日期");if(!hit)i.className="on";i.onchange=function(){date=i.value&&i.value<dayOf(0)?i.value:null;drawDays()};dayR.appendChild(i)}
+  // 备注里带金额：「奶茶 12.5」「12.5 奶茶」「奶茶$12」
+  function parseNote(){var t=note.value.trim(),m=/^(.*?)(?:\s+|\s*[$¥])(\d+(?:\.\d{1,2})?)\s*(?:元|块|刀)?$/.exec(t);if(m&&m[1].trim())return {note:m[1].trim(),amt:+m[2]};
+    m=/^[$¥]?(\d+(?:\.\d{1,2})?)\s*(?:元|块|刀)?\s+(\D.*)$/.exec(t);if(m)return {note:m[2].trim(),amt:+m[1]};return {note:t,amt:0}}
+  function value(){var v=parseFloat(amt.value);if(v>0)return {amt:v,note:note.value.trim()};return parseNote()}
+  function drawFast(){fast.textContent="";var E=window.__expenses,l=E&&E.freq?E.freq(6):[];fast.hidden=fastL.hidden=!l.length;var v=parseFloat(amt.value);
+    fastL.textContent=v>0?"常记（按 "+E.money(v)+" 记）":"常记（点一下就记好）";
+    l.forEach(function(x,i){var b=el("button");b.type="button";b.id="qkF"+i;b.appendChild(el("span",null,x.note));if(!(v>0))b.appendChild(el("b",null,E.money(x.amt)));
+      b.onclick=function(){var w=parseFloat(amt.value);put(w>0?w:x.amt,x.cat,x.note,false)};fast.appendChild(b)})}
+  function drawCats(){cats.textContent="";var E=window.__expenses,list=order.length?order:E?E.cats():[];if(!list.length)list=["其他"];if(list.indexOf(cat)<0)cat=list[0];
+    list.forEach(function(c,i){var b=el("button",null,c);b.type="button";b.id="qkC"+i;b.setAttribute("aria-pressed",String(c===cat));b.onclick=function(){cat=c;touched=true;drawCats()};cats.appendChild(b)})}
+  function check(){again.disabled=save.disabled=!(value().amt>0)}
+  amt.oninput=function(){check();drawFast()};
+  note.oninput=function(){check();if(touched)return;var E=window.__expenses,g=E&&E.guess&&E.guess(value().note);if(g&&g!==cat){cat=g;drawCats()}};
   var OPTS=[["🔥","打卡习惯","td-hab",function(){go("today","td-hab")}],["🍽","吃了什么","td-food",function(){go("today","td-food",function(){var q=$("tdFoodQ");if(q)q.focus()})}],
     ["📝","备忘","tabPlan",function(){if(window.__planOpenMemo){go("plan",null,function(){window.__planOpenMemo()})}else go("plan")}],["🙂","心情","td-mood",function(){go("today","td-mood")}]];
   OPTS.forEach(function(o,i){var b=el("button");b.type="button";b.id="qkO"+i;b.appendChild(el("i",null,o[0]));b.appendChild(el("span",null,o[1]));b.onclick=function(){close();o[3]()};b.dataset.dep=o[2];more.appendChild(b)});
   var lastFocus=null;
-  function open(){lastFocus=document.activeElement;drawCats();amt.value="";note.value="";check();
+  function reset(){amt.value="";note.value="";touched=false;check();drawFast()}
+  function open(){if(!sh.hidden)return;lastFocus=document.activeElement;var E0=window.__expenses;order=E0&&E0.catOrder?E0.catOrder():[];date=null;reset();drawCats();drawDays();hideUndo();
     var HB=[];try{HB=JSON.parse(localStorage.getItem("hidden-blocks-v1")||"[]")||[]}catch(e){}
     more.querySelectorAll("button").forEach(function(b){b.hidden=HB.indexOf(b.dataset.dep)>=0||(b.dataset.dep==="td-food"&&HB.indexOf("tabCut")>=0)});
     sh.hidden=false;fab.setAttribute("aria-expanded","true");setTimeout(function(){amt.focus()},30)}
@@ -6912,11 +7162,28 @@ html[data-look] .qk-save:disabled{background:var(--trough,var(--line))!important
   fab.onclick=open;hx.onclick=close;
   sh.addEventListener("click",function(e){if(e.target===sh)close()});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!sh.hidden)close()});
-  box.onsubmit=function(ev){ev.preventDefault();var E=window.__expenses,v=parseFloat(amt.value);if(!E||!(v>0)){amt.focus();return}
-    E.add(v,cat,note.value.trim(),tkey(),"");try{localStorage.setItem("qk-last-cat",cat)}catch(e){}
-    var w=E.week();close();
-    toast("记下了："+cat+" "+E.money(v)+(w.totalBudget?(w.left>=0?"，本周还能花 "+E.money(w.left):"，本周已超支 "+E.money(-w.left)):""));
-    try{window.__expensesRender&&window.__expensesRender()}catch(e){}try{window.__todayRender&&window.__todayRender()}catch(e){}setTimeout(render,50)};
+  /* 记好之后的提示条，带撤销 */
+  var un=el("div","qk-undo"),unT=el("span"),unB=el("button",null,"撤销"),unId=null,unTm=null;un.id="qkUndo";un.hidden=true;un.setAttribute("role","status");unB.type="button";unB.id="qkUndoB";un.appendChild(unT);un.appendChild(unB);document.body.appendChild(un);
+  function hideUndo(){clearTimeout(unTm);un.hidden=true;unId=null}
+  function refresh(){try{window.__expensesRender&&window.__expensesRender()}catch(e){}try{window.__todayRender&&window.__todayRender()}catch(e){}setTimeout(render,50)}
+  unB.onclick=function(){var E=window.__expenses,id=unId;hideUndo();if(E&&id){E.remove(id);refresh();if(!sh.hidden)drawFast();toast("已撤销")}};
+  function put(v,c,n,more){var E=window.__expenses;if(!E||!(v>0)){amt.focus();return}
+    var d=date||tkey(),id=E.add(v,c,n,d,"");try{localStorage.setItem("qk-last-cat",c)}catch(e){}
+    var w=E.week(),dt=d===tkey()?"":(+d.slice(5,7))+"/"+(+d.slice(8))+" ";
+    if(more){reset();amt.focus()}else close();
+    var t0=$("toast");if(t0)t0.hidden=true;
+    unT.textContent="记下了："+dt+(n||c)+" "+E.money(v)+(w.totalBudget?(w.left>=0?"，本周还能花 "+E.money(w.left):"，本周已超支 "+E.money(-w.left)):"");
+    un.classList.toggle("qk-up",!!more);un.hidden=false;unId=id;clearTimeout(unTm);unTm=setTimeout(hideUndo,6000);refresh()}
+  function submit(more){var x=value();if(!(x.amt>0)){amt.focus();return}put(x.amt,cat,x.note,more)}
+  box.onsubmit=function(ev){ev.preventDefault();submit(false)};
+  again.onclick=function(){submit(true)};
+  // 链接末尾带 #add（主屏幕小组件的「记一笔」）：打开账本就直接弹出面板
+  function byHash(){if(location.hash==="#add"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}open()}
+    // #plan：小组件的「看计划」，直接到日常计划
+    else if(location.hash==="#plan"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}if(!sh.hidden)close();go("plan");setTimeout(function(){window.scrollTo(0,0)},120)}}
+  window.addEventListener("hashchange",byHash);byHash();
+  // 云端记录晚一步到：面板开着就把「常记」补上
+  var seen="";setInterval(function(){if(sh.hidden)return;var E=window.__expenses,k=E&&E.freq?JSON.stringify(E.freq(6)):"";if(k!==seen){seen=k;drawFast()}},700);
 })();</script>
 <style>/* ---- 包豪斯（bauhaus，12/12 起默认）：设置 › 主题颜色 › 界面风格。<html data-look="bauhaus">
    红黄蓝三原色 + 黑色粗边框 + 直角 + 错位实心阴影；首页大卡是蓝色色块，角上一个黄色圆和一个红色三角；

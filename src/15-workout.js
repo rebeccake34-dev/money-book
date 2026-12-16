@@ -137,9 +137,34 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 const planIdx=d=>(d&&d.planDay!=null?d.planDay:null);
 const plans=()=>settings.plans||PLAN_ORIG;
+/* 按课记录：一周 3 练（拉/推/腿）、2 练（上肢/下肢）、4–5 练（原五分化 + 目标动作）。
+   动作：[名称, 组×次, 记法 w=带重量 b=自重 s=按秒, 没记录时的默认数] */
+const CARDIO_LOW="练完低强度有氧 20–30 分钟：爬坡走、单车或椭圆机，能说话但唱不了歌。";
+const SESS={
+ pull:{name:"拉",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","5×1–2","b"],["离心引体","3×3","b"],["高位下拉","3×8–10","w"],["坐姿划船","3×10–12","w"],["哑铃弯举","3×10–12","w"],["悬挂专项","3×30秒","s"],["俯卧撑","2×尽量多","b",8]]},
+ push:{name:"推",type:"train",cardio:CARDIO_LOW,ex:[["俯卧撑","5×5","b"],["俯卧撑最后一组","1×尽量多","b",8],["哑铃卧推","3×8–10","w"],["哑铃肩推","3×8–10","w"],["侧平举","3×12–15","w"],["绳索三头下压","3×10–12","w"],["面拉","2×15","w"],["主动悬挂","2×25秒","s"]]},
+ legs:{name:"腿",type:"train",cardio:CARDIO_LOW,ex:[["离心引体","3×3","b"],["深蹲（杠铃或高脚杯）","3×8–10","w"],["罗马尼亚硬拉","3×8–10","w"],["保加利亚分腿蹲","3×8/侧","w"],["单腿罗马尼亚硬拉","3×8/侧","w"],["单腿提踵","3×10–15/侧","b"],["胫骨前肌抬脚","3×15","b"],["单腿平衡","3×30秒/侧","s"]]},
+ upper:{name:"上肢",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","5×1–2","b"],["俯卧撑","5×5","b"],["俯卧撑最后一组","1×尽量多","b",8],["高位下拉","3×8–10","w"],["哑铃卧推","3×8–10","w"],["坐姿划船","3×10–12","w"],["哑铃肩推","3×8–10","w"],["哑铃弯举","2×12","w"],["绳索三头下压","2×12","w"],["侧平举","2×15","w"]]},
+ lower:{name:"下肢",type:"train",cardio:CARDIO_LOW,ex:[["离心引体","3×3","b"],["悬挂专项","3×30秒","s"],["深蹲（杠铃或高脚杯）","3×8–10","w"],["罗马尼亚硬拉","3×8–10","w"],["保加利亚分腿蹲","3×8/侧","w"],["单腿提踵","3×10–15/侧","b"],["胫骨前肌抬脚","3×15","b"],["单腿平衡","3×30秒/侧","s"]]},
+ chest:{name:"胸",type:"train",cardio:CARDIO_LOW,ex:[["俯卧撑","5×5","b"],["俯卧撑最后一组","1×尽量多","b",8],["哑铃卧推","3×8–10","w"],["上斜哑铃卧推","3×8–10","w"],["绳索夹胸","3×12–15","w"]]},
+ back:{name:"背",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","5×1–2","b"],["离心引体","3×3","b"],["高位下拉","3×8–10","w"],["坐姿划船","3×10–12","w"],["哑铃单臂划船","3×8–10/侧","w"]]},
+ legs5:{name:"腿",type:"train",cardio:CARDIO_LOW,ex:[["单腿提踵","3×10–15/侧","b"],["胫骨前肌抬脚","3×15","b"],["单腿平衡","3×30秒/侧","s"],["单腿罗马尼亚硬拉","3×8/侧","w"],["深蹲（杠铃或高脚杯）","3×8–10","w"],["罗马尼亚硬拉","3×8–10","w"],["保加利亚分腿蹲","3×8/侧","w"],["杠铃臀推","3×8–10","w"]]},
+ shoulder:{name:"肩",type:"train",cardio:CARDIO_LOW,ex:[["悬挂专项","3×30秒","s"],["哑铃肩推","3×8–10","w"],["侧平举","3×12–15","w"],["面拉","3×15","w"],["俯身飞鸟","3×12–15","w"]]},
+ arms:{name:"手臂",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","4×2","b"],["俯卧撑阶梯 1-2-3-4-5","2×15","b"],["哑铃弯举","3×10–12","w"],["锤式弯举","3×10–12","w"],["绳索三头下压","3×10–12","w"],["过头臂屈伸","3×10–12","w"]]}
+};
+let selSet={},pendV={},sameUndo=null,axDraft=null,lpIdx=null;
+const KIND_N={w:"带重量",b:"自重",s:"按秒"};
+const SPLITS={"3":["pull","push","legs"],"2":["upper","lower"],"5":["chest","back","legs5","shoulder","arms"]};
+const sessions=()=>settings.sessions||SESS;
+const mySessions=()=>{if(!settings.sessions)settings.sessions=JSON.parse(JSON.stringify(SESS));return settings.sessions};
+const planKey=(rec,date)=>(rec&&rec.sess&&sessions()[rec.sess])?"s:"+rec.sess:String(planIdx(rec)??date.getDay());
+const withAdd=(p,rec,key)=>{if(!rec)return p;const add=(rec.addEx&&rec.addEx[key])||[],skip=(rec.skipEx&&rec.skipEx[key])||[];
+  if(!add.length&&!skip.length)return p;return Object.assign({},p,{ex:p.ex.filter(e=>skip.indexOf(e[0])<0).concat(add)})};
 const planOf=(rec,date)=>{
+  const fut=keyOf(date)>=todayKey;
+  if(fut&&rec&&rec.sess&&sessions()[rec.sess])return withAdd(sessions()[rec.sess],rec,"s:"+rec.sess);
   const k=planIdx(rec)??date.getDay();
-  if(keyOf(date)>=todayKey)return plans()[k]||OFF;
+  if(fut)return withAdd(plans()[k]||OFF,rec,String(k));
   if(rec&&rec.snap)return rec.snap;          // what was planned that day
   return PLAN_ORIG[k];                        // records made before plans were editable
 };
@@ -177,7 +202,7 @@ const kcalT=()=>kOf(isTrain());
 const waterT=()=>isTrain()?2500:2000;
 const proT=()=>settings.proT||110;
 
-function snap(){try{const p=curPlan();day.snap={name:p.name,type:p.type,ex:p.ex.map(e=>[e[0],e[1]]),cardio:p.cardio}}catch(e){}}
+function snap(){try{const p=curPlan();day.snap={name:p.name,type:p.type,ex:p.ex.map(e=>e.slice(0,4)),cardio:p.cardio}}catch(e){}}
 function save(){
   snap();day.at=Date.now();allDays[todayKey]=day; render();
   try{window.__cutHook&&window.__cutHook(totals(day).pro,proT())}catch(e){}
@@ -426,24 +451,14 @@ function render(){
   const sig=[1,2,3,4,5,6,0].map(k=>plans()[k].name).join("|");
   if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML="";[1,2,3,4,5,6,0].forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=WD[k]+"："+plans()[k].name+(k===now.getDay()?"（今天原计划）":"");sel.appendChild(o)})}
   sel.value=String(planIdx(day)??now.getDay());
+  {let o=sel.querySelector('option[value="s"]');if(day.sess&&sessions()[day.sess]){if(!o){o=document.createElement("option");o.value="s";sel.insertBefore(o,sel.firstChild)}o.textContent="已选课："+sessions()[day.sess].name;sel.value="s"}else if(o)o.remove()}
   {const t=TEMPLATES.find(x=>x.id===(settings.plans?settings.tpl:"orig"));$("planName").textContent=t?"当前搭配："+t.name:"当前搭配：自定义";}
 
   // exercises
-  $("exList").innerHTML=plan.ex.length?plan.ex.map((e,i)=>{
-    const lf=day.lifts[i]||{}, last=lastLift(e[0]), tg=parseTarget(e[1]);
-    let hint="";const pr=isPR(e[0],lf);
-    if(last){
-      const lr=repsArr(last.r);
-      hint=`上次 ${last.date.getMonth()+1}/${last.date.getDate()}：${last.w?esc(last.w)+" kg × ":""}${esc(last.r||"")}`;
-      if(tg&&lr.length>=tg.sets&&lr.slice(0,tg.sets).every(n=>n>=tg.top))hint+=` <span class="tag">全部做满，今天加 1–2.5 kg</span>`;
-    }
-    return `<li class="${day.ex[i]?"done":""}"><input type="checkbox" id="ex${i}" data-i="${i}" ${day.ex[i]?"checked":""}><label class="name" for="ex${i}">${esc(e[0])}</label><span class="sets">${esc(e[1])}</span>
-      <div class="lift"><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="重量 kg" id="lw${i}" data-lw="${i}" value="${esc(lf.w??"")}" aria-label="${esc(e[0])} 重量">
-      <input type="text" class="reps" placeholder="每组次数 8,8,7" id="lr${i}" data-lr="${i}" value="${esc(lf.r??"")}" aria-label="${esc(e[0])} 每组次数">
-      ${last&&!lf.w&&!lf.r?`<button type="button" class="same" data-same="${i}">照上次</button>`:""}${pr?`<span class="tag pr">新纪录 ${pr} kg</span>`:""}
-      ${hint?`<span>${hint}</span>`:""}</div></li>`}).join("")
-    :`<li><span></span><span class="name">今天没有力量训练</span><span></span></li>`;
-  $("trainNote").textContent=isTrain()?"每组做到还剩 1–3 个；每组次数用逗号分开。所有组都做到次数上限，下次会提示加重。练前热身 5–10 分钟。":(goal()==="gain"?"休息日蛋白质照样吃够，碳水比训练日少一点就行，肌肉是在休息时长的。":"休息日碳水少一点：去掉训练前的香蕉，午餐米饭减到 100 g。");
+  renderSess();
+  $("exList").innerHTML=plan.ex.length?plan.ex.map((e,i)=>exRow(e,i)).join("")
+    :`<li><span></span><span class="name">今天没有力量训练，上面选一节课就能开始记</span><span></span></li>`;
+  $("trainNote").textContent=isTrain()?"做完一组就点那一组，数字已经按上次填好。数不对用 −/＋ 改刚点的那组，再点一次选中的组可以撤销。长按动作名可以把它从这节课拿掉。":(goal()==="gain"?"休息日蛋白质照样吃够，碳水比训练日少一点就行，肌肉是在休息时长的。":"休息日碳水少一点：去掉训练前的香蕉，午餐米饭减到 100 g。");
   $("cardioText").textContent=plan.cardio+(goal()==="gain"?" 增肌期有氧不用多：每周 2–3 次、每次 20–30 分钟就够，步数保持 7,000–9,000。":"");
 
   // work-day hint + rest timer
@@ -565,8 +580,8 @@ window.__cutWeek=()=>{try{renderWeek()}catch(e){}};
 window.__cutToday=()=>{const p=planOf(day,dateOf(todayKey));return {name:p.name,train:p.type==="train"}};
 window.__cutLight=keys=>{const P=plans(),ord=[3,6,0,1,2,4,5];let w=ord.find(i=>P[i]&&P[i].type!=="train"&&P[i].ex.length);if(w==null)w=ord.find(i=>P[i]&&P[i].type!=="train");if(w==null)return null;
   let n=0;keys.forEach(k=>{if(k<todayKey)return;const d=dateOf(k),p=planOf(recOf(k),d);if(p.type!=="train")return;
-    if(k===todayKey){const cur=planIdx(day)??now.getDay(),by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[w];delete by[w];
-      day.exBy=by;day.planDay=(w===now.getDay())?null:w;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save()}
+    if(k===todayKey){const cur=planKey(day,now),by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[w];delete by[w];
+      day.exBy=by;day.sess=null;day.planDay=(w===now.getDay())?null:w;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save()}
     else{const r=ensureRec(k);r.planDay=(w===d.getDay())?null:w;saveRec(k,r)}
     syncPlanFor(k);n++});
   if(n)try{render()}catch(e){}
@@ -683,10 +698,133 @@ $("cAdd").addEventListener("click",()=>{
 /* ---------- events ---------- */
 $("date").textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${WD[now.getDay()]}`;
 
-function switchToday(v){const cur=planIdx(day)??now.getDay();if(v===cur)return;const by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[v];delete by[v];
-  day.exBy=by;day.planDay=(v===now.getDay())?null:v;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save();syncPlanFor(todayKey);
+function switchToday(v){const cur=planKey(day,now);if(String(v)===cur)return;const by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[v];delete by[v];
+  day.exBy=by;day.sess=null;day.planDay=(v===now.getDay())?null:v;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};save();syncPlanFor(todayKey);
   try{window.__toastAny&&window.__toastAny("今天改成「"+plans()[v].name+"」，健身日历已更新"+(keep?"，之前的记录还在":""))}catch(e){}}
-$("planSel").addEventListener("change",e=>switchToday(+e.target.value));
+$("planSel").addEventListener("change",e=>{if(e.target.value==="s")return;switchToday(+e.target.value)});
+/* ---------- 快速记训练 ---------- */
+function exKind(e){if(e[2])return e[2];const t=e[0]+" "+e[1];
+  if(/秒|悬挂|平板|平衡|静态|靠墙/.test(t))return "s";
+  if(/俯卧撑|引体|死虫|卷腹|反向划船|开合跳|跳绳|波比|登山|抬脚|鸟狗|自重/.test(t))return "b";return "w"}
+function setCount(e){const m=String(e[1]).match(/^\s*(\d+)\s*[×xX*]/);return m?Math.max(1,Math.min(+m[1],10)):3}
+function baseVal(e){const m=String(e[1]).match(/[×xX*]\s*(\d+)/);if(m)return +m[1];if(e[3])return +e[3];const k=exKind(e);return k==="s"?30:k==="b"?5:10}
+function doneArr(lf){if(!lf)return [];if(Array.isArray(lf.sets))return lf.sets.slice();return repsArr(lf.r)}
+function planVals(e,last){const n=setCount(e),la=doneArr(last).filter(v=>v>0),b=baseVal(e);
+  return Array.from({length:n},(_,k)=>la[k]>0?la[k]:(la.length?la[la.length-1]:b))}
+function curSets(i,e){const lf=day.lifts[i]||{},n=setCount(e);let a=Array.isArray(lf.sets)?lf.sets.slice():repsArr(lf.r);
+  while(a.length<n)a.push(null);return a}
+function pendVal(i,k,pv){const v=pendV[i+":"+k];return v!=null?v:pv[k]}
+function writeSets(i,e,a){const L=(day.lifts[i]=day.lifts[i]||{});L.sets=a;const d=a.filter(v=>v>0);L.r=d.join(",");
+  if(!d.length&&!L.w){delete day.lifts[i]}day.ex[i]=d.length>=setCount(e)}
+function exRow(e,i){
+  const lf=day.lifts[i]||{},last=lastLift(e[0]),kind=exKind(e),unit=kind==="s"?"秒":"",pv=planVals(e,last),a=curSets(i,e);
+  if(selSet[i]==null){let k=a.findIndex(v=>v==null);selSet[i]=k<0?a.length-1:k}
+  const sel=selSet[i],tg=parseTarget(e[1]),pr=isPR(e[0],lf);
+  let hint="";if(last){const lw=last.w&&kind==="w"?esc(last.w)+" kg × ":"",lr=doneArr(last).filter(v=>v>0);
+    hint=`上次 ${last.date.getMonth()+1}/${last.date.getDate()}：${lw}${esc(lr.join(","))}${unit}`;
+    if(kind==="w"&&tg&&lr.length>=tg.sets&&lr.slice(0,tg.sets).every(n=>n>=tg.top))hint+=` <span class="tag">全部做满，今天加 1–2.5 kg</span>`}
+  const wv=lf.w!=null&&lf.w!==""?lf.w:(last&&last.w?last.w:"");
+  const chips=a.map((v,k)=>{const on=v!=null&&v>0,val=on?v:pendVal(i,k,pv);
+    return `<button type="button" class="setb${on?" on":""}${k===sel?" sel":""}" data-set="${i}:${k}" aria-pressed="${on}" aria-label="第 ${k+1} 组 ${val}${unit||"次"}">${val}${unit?`<small>${unit}</small>`:""}</button>`}).join("");
+  return `<li class="${day.ex[i]?"done":""}"><input type="checkbox" id="ex${i}" data-i="${i}" ${day.ex[i]?"checked":""}><label class="name" for="ex${i}" data-lp="${i}">${esc(e[0])}<span class="kindtag">${KIND_N[kind]}</span></label><span class="sets">${esc(e[1])}</span>
+    <div class="lift qk">
+      ${kind==="w"?`<div class="qk-row"><span class="wstep"><button type="button" data-wstep="-" data-wi="${i}" aria-label="${esc(e[0])} 重量减">−</button><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="kg" id="lw${i}" data-lw="${i}" value="${esc(wv)}" class="${lf.w!=null&&lf.w!==""?"":"pre"}" aria-label="${esc(e[0])} 重量 kg"><span>kg</span><button type="button" data-wstep="+" data-wi="${i}" aria-label="${esc(e[0])} 重量加">＋</button></span></div>`:""}
+      <div class="qk-row"><div class="setrow">${chips}</div><span class="adj"><button type="button" data-adj="-1" data-ai="${i}" aria-label="第 ${sel+1} 组减">−</button><span>第 ${sel+1} 组</span><button type="button" data-adj="1" data-ai="${i}" aria-label="第 ${sel+1} 组加">＋</button></span></div>
+      ${hint||pr?`<span class="lasthint">${hint}${pr?` <span class="tag pr">新纪录 ${pr} kg</span>`:""}</span>`:""}
+    </div></li>`}
+function renderSess(){
+  const sp=SPLITS[settings.split]?settings.split:"3";
+  document.querySelectorAll("#splitSeg [data-split]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.split===sp)));
+  const S=sessions();
+  $("sessBtns").innerHTML=SPLITS[sp].map(id=>S[id]?`<button type="button" data-sess="${id}" aria-pressed="${day.sess===id}">${esc(S[id].name)}</button>`:"").join("")+
+    (day.sess?`<button type="button" class="wk" data-sess="">回到周计划：${esc((plans()[planIdx(day)??now.getDay()]||OFF).name)}</button>`:"");
+  const has=curPlan().ex.length;$("sameAll").hidden=!has;$("sameUndo").hidden=!sameUndo;$("addEx").hidden=false;
+}
+function switchSess(id){
+  const cur=planKey(day,now),target=id&&sessions()[id]?"s:"+id:String(planIdx(day)??now.getDay());if(cur===target)return;
+  const by=Object.assign({},day.exBy||{});by[cur]={ex:day.ex||{},lifts:day.lifts||{}};const keep=by[target];delete by[target];
+  day.exBy=by;day.sess=id||null;day.ex=keep?keep.ex:{};day.lifts=keep?keep.lifts:{};selSet={};pendV={};sameUndo=null;
+  save();syncPlanFor(todayKey);
+  try{window.__toastAny&&window.__toastAny(id?"今天上「"+sessions()[id].name+"」"+(keep?"，之前点过的还在":""):"回到原来的周计划")}catch(e){}}
+function remapToday(before){const p=curPlan(),ex={},lifts={};
+  p.ex.forEach((e,i)=>{const j=before.indexOf(e[0]);if(j>=0){if(day.ex[j])ex[i]=day.ex[j];if(day.lifts[j])lifts[i]=day.lifts[j]}});
+  day.ex=ex;day.lifts=lifts;selSet={};pendV={}}
+$("splitSeg").addEventListener("click",e=>{const b=e.target.closest("[data-split]");if(!b)return;settings.split=b.dataset.split;saveSettings()});
+$("sessBtns").addEventListener("click",e=>{const b=e.target.closest("[data-sess]");if(!b)return;switchSess(b.dataset.sess)});
+$("sameAll").addEventListener("click",()=>{const p=curPlan();if(!p.ex.length)return;
+  sameUndo={ex:JSON.parse(JSON.stringify(day.ex||{})),lifts:JSON.parse(JSON.stringify(day.lifts||{}))};let fresh=0;
+  p.ex.forEach((e,i)=>{const last=lastLift(e[0]);if(!last)fresh++;const v=planVals(e,last),L=day.lifts[i]||{};
+    day.lifts[i]={w:(L.w!=null&&L.w!=="")?L.w:(last&&last.w?last.w:""),sets:v,r:v.join(",")};day.ex[i]=true});
+  selSet={};pendV={};save();
+  try{window.__toastAny&&window.__toastAny("整场记好了"+(fresh?"，其中 "+fresh+" 个动作没有上次记录，按计划的数字记的":"")+"。有不一样的点那一组改")}catch(e){}});
+$("sameUndo").addEventListener("click",()=>{if(!sameUndo)return;day.ex=sameUndo.ex;day.lifts=sameUndo.lifts;sameUndo=null;selSet={};pendV={};save()});
+$("exList").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const p=curPlan();
+  if(b.dataset.set){const [i,k]=b.dataset.set.split(":").map(Number),ex=p.ex[i];if(!ex)return;
+    const last=lastLift(ex[0]),pv=planVals(ex,last),a=curSets(i,ex);
+    if(a[k]==null){a[k]=pendVal(i,k,pv);delete pendV[i+":"+k];selSet[i]=k;
+      if(exKind(ex)==="w"){const L=(day.lifts[i]=day.lifts[i]||{});if((L.w==null||L.w==="")&&last&&last.w)L.w=last.w}
+      writeSets(i,ex,a);
+      if(settings.restAuto!==false&&a.some(v=>v==null))startRest(90)}
+    else if(selSet[i]===k){a[k]=null;writeSets(i,ex,a)}
+    else selSet[i]=k;
+    save();return}
+  if(b.dataset.adj){const i=+b.dataset.ai,ex=p.ex[i];if(!ex)return;const k=selSet[i]??0,st=(exKind(ex)==="s"?5:1)*(+b.dataset.adj),a=curSets(i,ex);
+    if(a[k]!=null&&a[k]>0){a[k]=Math.max(1,a[k]+st);writeSets(i,ex,a)}
+    else{const pv=planVals(ex,lastLift(ex[0]));pendV[i+":"+k]=Math.max(1,pendVal(i,k,pv)+st)}
+    save();return}
+  if(b.dataset.wstep){const i=+b.dataset.wi,ex=p.ex[i];if(!ex)return;const L=(day.lifts[i]=day.lifts[i]||{}),last=lastLift(ex[0]);
+    let w=parseFloat(L.w!=null&&L.w!==""?L.w:(last&&last.w)||0)||0;const st=w>=10?2.5:1;w=Math.max(0,w+(b.dataset.wstep==="+"?st:-st));
+    L.w=w?String(Math.round(w*10)/10):"";save();return}
+});
+/* 长按动作名：从这节课拿掉 */
+(function(){let t=null,fired=false;const list=$("exList");
+  const clear=()=>{clearTimeout(t);t=null};
+  list.addEventListener("pointerdown",e=>{const l=e.target.closest("[data-lp]");if(!l)return;fired=false;clear();
+    t=setTimeout(()=>{fired=true;openRm(+l.dataset.lp)},550)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>list.addEventListener(ev,clear));
+  list.addEventListener("pointermove",e=>{if(t&&(Math.abs(e.movementX)>6||Math.abs(e.movementY)>6))clear()});
+  list.addEventListener("click",e=>{if(fired&&e.target.closest("[data-lp]")){e.preventDefault();fired=false}},true);
+  list.addEventListener("contextmenu",e=>{if(e.target.closest("[data-lp]"))e.preventDefault()});
+})();
+function openRm(i){const ex=curPlan().ex[i];if(!ex)return;lpIdx=i;
+  $("rmT").textContent="把「"+ex[0]+"」从「"+curPlan().name+"」拿掉？";$("rmSheet").hidden=false;
+  const b=$("rmSheet").querySelector('[data-rm="keep"]');b&&b.focus()}
+$("rmSheet").addEventListener("click",e=>{
+  if(e.target===$("rmSheet")){$("rmSheet").hidden=true;return}
+  const b=e.target.closest("[data-rm]");if(!b)return;$("rmSheet").hidden=true;if(b.dataset.rm==="cancel")return;
+  const p=curPlan(),ex=p.ex[lpIdx];if(!ex)return;const name=ex[0],key=planKey(day,now),before=p.ex.map(x=>x[0]);
+  const add=(day.addEx&&day.addEx[key])||[],ai=add.findIndex(x=>x[0]===name);
+  if(ai>=0){add.splice(ai,1)}
+  if(b.dataset.rm==="keep"||ai>=0){
+    if(ai<0){if(day.sess){const S=mySessions()[day.sess];S.ex=S.ex.filter(x=>x[0]!==name)}
+      else{const P=myPlans()[planIdx(day)??now.getDay()];P.ex=P.ex.filter(x=>x[0]!==name);settings.tpl=null}}
+  }
+  if(b.dataset.rm==="today"&&ai<0){day.skipEx=day.skipEx||{};(day.skipEx[key]=day.skipEx[key]||[]).push(name)}
+  remapToday(before);saveSettings();save();
+  try{window.__toastAny&&window.__toastAny(b.dataset.rm==="keep"?"「"+name+"」以后不在这节课里了，以前的记录还在":"今天先不练「"+name+"」")}catch(e){}});
+/* ＋ 加动作 */
+function axKind(){const b=$("axKind").querySelector('[aria-pressed="true"]');return b?b.dataset.k:"w"}
+function axPh(){$("axSets").placeholder=axKind()==="s"?"3×30秒":"3×10"}
+$("axOpen").addEventListener("click",()=>{const f=$("axForm");f.hidden=!f.hidden;$("axAsk").hidden=true;
+  if(!f.hidden){const dl=$("axLib");if(!dl.childElementCount)dl.innerHTML=DB.map(x=>`<option value="${esc(x[0])}">`).join("");$("axName").focus()}});
+$("axCancel").addEventListener("click",()=>{$("axForm").hidden=true;$("axForm").reset()});
+$("axKind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;$("axKind").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));axPh()});
+$("axName").addEventListener("change",()=>{const n=$("axName").value.trim(),d=DB.find(x=>x[0]===n);if(!d)return;
+  const k=exKind([d[0],d[2]]);$("axKind").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k===k)));if(!$("axSets").value&&/\d/.test(d[2]))$("axSets").value=d[2];axPh()});
+$("axForm").addEventListener("submit",e=>{e.preventDefault();const n=$("axName").value.trim();if(!n)return;
+  if(curPlan().ex.some(x=>x[0]===n)){try{window.__toastAny&&window.__toastAny("「"+n+"」已经在今天的列表里了")}catch(err){}return}
+  const k=axKind();let st=$("axSets").value.trim().replace(/[xX*]/g,"×").replace(/(\d)\s*-\s*(\d)/g,"$1–$2");if(!st)st=k==="s"?"3×30秒":"3×10";
+  axDraft=[n,st,k];$("axAskT").textContent="「"+n+"」只今天练，还是以后「"+curPlan().name+"」都带上？";$("axForm").hidden=true;$("axAsk").hidden=false});
+$("axAsk").addEventListener("click",e=>{const b=e.target.closest("[data-ax]");if(!b||!axDraft)return;const d=axDraft,mode=b.dataset.ax;
+  $("axAsk").hidden=true;axDraft=null;$("axForm").reset();axPh();
+  $("axKind").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k==="w")));
+  if(mode==="cancel")return;const key=planKey(day,now);
+  if(day.skipEx&&day.skipEx[key])day.skipEx[key]=day.skipEx[key].filter(x=>x!==d[0]);
+  if(mode==="keep"){if(day.sess)mySessions()[day.sess].ex.push(d);else{myPlans()[planIdx(day)??now.getDay()].ex.push(d);settings.tpl=null}saveSettings()}
+  else{day.addEx=day.addEx||{};(day.addEx[key]=day.addEx[key]||[]).push(d)}
+  save();try{window.__toastAny&&window.__toastAny(mode==="keep"?"加好了，以后「"+curPlan().name+"」都会带上「"+d[0]+"」":"加好了，「"+d[0]+"」只在今天")}catch(err){}});
+
 $("exList").addEventListener("change",e=>{const i=e.target.dataset.i;if(i!=null){day.ex[i]=e.target.checked;save()}});
 $("exList").addEventListener("input",e=>{
   const t=e.target;
@@ -825,7 +963,7 @@ const ORDER=[1,2,3,4,5,6,0];
 const myPlans=()=>{if(!settings.plans)settings.plans=JSON.parse(JSON.stringify(PLAN_ORIG));return settings.plans};
 function mutate(k,fn){
   const P=myPlans(), todayK=planIdx(day)??now.getDay();
-  const before=k===todayK?P[k].ex.map(e=>e[0]):null;
+  const before=(k===todayK&&!day.sess)?P[k].ex.map(e=>e[0]):null;
   fn(P[k]); settings.tpl=null;
   if(before){ // keep today's ticks and weights attached to the same exercises
     const ex={},lifts={};
@@ -864,7 +1002,7 @@ $("planEditor").addEventListener("click",e=>{
     if(!b.dataset.armed){b.dataset.armed="1";const o=b.textContent;b.textContent="再点一次确认替换整周安排";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o}},4000);return}
     const todayK=planIdx(day)??now.getDay(), before=plans()[todayK].ex.map(x=>x[0]);
     settings.plans=JSON.parse(JSON.stringify(t.days));settings.tpl=t.id;
-    const ex={},lifts={};settings.plans[todayK].ex.forEach((x,i)=>{const j=before.indexOf(x[0]);if(j>=0){if(day.ex[j])ex[i]=day.ex[j];if(day.lifts[j])lifts[i]=day.lifts[j]}});day.ex=ex;day.lifts=lifts;
+    if(!day.sess){const ex={},lifts={};settings.plans[todayK].ex.forEach((x,i)=>{const j=before.indexOf(x[0]);if(j>=0){if(day.ex[j])ex[i]=day.ex[j];if(day.lifts[j])lifts[i]=day.lifts[j]}});day.ex=ex;day.lifts=lifts}
     save();saveSettings();renderEditor();return}
   if(b.dataset.wd!=null){edDay=+b.dataset.wd;renderEditor();return}
   if(b.dataset.m){libM=b.dataset.m;renderEditor();return}

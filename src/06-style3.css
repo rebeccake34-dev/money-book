@@ -350,3 +350,37 @@ textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radi
 #cut .sync{font-size:.78rem;color:var(--muted);text-align:center}
 @media (max-width:520px){#cut .stats{grid-template-columns:repeat(2,1fr)}#cut .foodform{grid-template-columns:1fr 1fr}#cut .foodform input:first-child{grid-column:1/-1}#cut .foodform button[type=submit]{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){#cut .bar i{transition:none}}
+/* 快速记训练：选课、每组一点、整场照上次、加动作（12/14） */
+#cut .sess{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+#cut .sess-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#cut .sess-top .note{font-weight:600;color:var(--ink)}
+#cut .sess-btns{display:flex;flex-wrap:wrap;gap:6px}
+#cut .sess-btns button{min-height:40px;padding:6px 16px;font-size:.95rem;font-weight:600;border-radius:999px}
+#cut .sess-btns button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+#cut .sess-btns button.wk{font-weight:400;font-size:.82rem;border-style:dashed;color:var(--muted)}
+#cut .sess-same{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cut .sess-same .primary{min-height:40px}
+#cut .qk{flex-direction:column;align-items:stretch;gap:6px}
+#cut .qk-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cut .setrow{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto}
+#cut button.setb{min-width:46px;min-height:40px;padding:4px 10px;border-radius:10px;border:1.5px dashed var(--line);background:var(--panel);color:var(--muted);font-family:var(--f-display);font-size:1.05rem;font-variant-numeric:tabular-nums;line-height:1.1}
+#cut button.setb small{font-family:var(--body);font-size:.68rem;margin-left:1px}
+#cut button.setb.on{border-style:solid;border-color:var(--accent);background:var(--accent);color:var(--panel)}
+#cut button.setb.sel{box-shadow:0 0 0 2px var(--ink)}
+#cut .adj{display:inline-flex;align-items:center;gap:4px}
+#cut .adj button,#cut .wstep button{min-width:40px;min-height:40px;padding:2px 8px;font-size:1.1rem;line-height:1}
+#cut .adj span{font-size:.75rem;color:var(--muted);min-width:3.2em;text-align:center}
+#cut .wstep{display:inline-flex;align-items:center;gap:4px}
+#cut .wstep input{width:72px;text-align:center;min-height:40px}
+#cut .wstep input.pre{color:var(--muted)}
+#cut .wstep span{font-size:.8rem;color:var(--muted)}
+#cut .lasthint{font-size:.78rem;color:var(--muted)}
+#cut ul.ex label.name{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+#cut .kindtag{font-size:.7rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px;font-weight:400}
+#cut .addex{display:flex;flex-direction:column;gap:8px}
+#cut .addex form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cut .addex #axName{flex:2 1 160px}
+#cut .addex #axSets{flex:1 1 90px;width:auto}
+#cut .axask{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:.9rem}
+#cut .axask b{flex:1 1 100%}
+#cut .rmsheet .sheet-box button{min-height:44px}

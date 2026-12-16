@@ -5,6 +5,13 @@
   const LKEY="expenses-v1";
   let months={},budget=0,wk={},wkOpen=false,col=null,setRef=null,draft={amt:"",note:"",cat:"餐饮",date:""},showAll=false,formOpen=false;
   try{const c=JSON.parse(localStorage.getItem(LKEY)||"null");if(c){months=c.months||{};budget=c.budget||0;wk=c.wk||{}}}catch(e){}
+  // 待同步：云端数据到之前记下的几笔。收到云端数据后合并进去再保存
+  const PKEY="expenses-pending-v1";let pend=[],live=false,liveTm=null;
+  try{const p=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(p))pend=p.filter(x=>x&&x.id&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&+x.amt>0)}catch(e){}
+  function savePend(){try{localStorage.setItem(PKEY,JSON.stringify(pend))}catch(e){}}
+  function withPend(m){pend.forEach(x=>{const mk=x.date.slice(0,7),l=m[mk]=m[mk]||[];if(!l.some(y=>y.id===x.id))l.push(x)});return m}
+  function flushPend(){if(!live||!col||!pend.length)return;const now=pend.slice();
+    [...new Set(now.map(x=>x.date.slice(0,7)))].forEach(mk=>saveMonth(mk,()=>{pend=pend.filter(x=>!(x.date.slice(0,7)===mk&&now.some(y=>y.id===x.id)));savePend()}))}
   const pad=n=>String(n).padStart(2,"0");
   const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   const parse=k=>{const p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2])};
@@ -16,11 +23,15 @@
   function all(){return Object.values(months).reduce((a,l)=>a.concat(l||[]),[])}
   function cache(){try{localStorage.setItem(LKEY,JSON.stringify({months,budget,wk}))}catch(e){}}
   const chains={};
-  function saveMonth(mk){cache();if(!col)return;const body={list:months[mk]||[]};
-    chains[mk]=(chains[mk]||Promise.resolve()).then(()=>col.doc(mk).set(body)).catch(()=>toast("开支没保存上，稍后再试"))}
+  function saveMonth(mk,ok){cache();if(!col)return;const body={list:(months[mk]||[]).slice()};
+    chains[mk]=(chains[mk]||Promise.resolve()).then(()=>col.doc(mk).set(body)).then(()=>{if(ok)ok()}).catch(()=>toast("开支没保存上，稍后再试"))}
   function saveBudget(){cache();if(setRef)setRef.set({budget,wk:JSON.parse(JSON.stringify(wk))}).catch(()=>{})}
-  function add(e){const mk=e.date.slice(0,7);(months[mk]=months[mk]||[]).push(e);saveMonth(mk);render();notify();return e.id}
-  function remove(id){for(const mk of Object.keys(months)){const b=months[mk].length;months[mk]=months[mk].filter(x=>x.id!==id);if(months[mk].length!==b){saveMonth(mk);break}}render();notify()}
+  function add(e){const mk=e.date.slice(0,7);(months[mk]=months[mk]||[]).push(e);
+    if(live||!(window.claude&&window.claude.use))saveMonth(mk);else{pend.push(e);savePend();cache()}
+    render();notify();return e.id}
+  function remove(id){if(pend.some(x=>x.id===id)){pend=pend.filter(x=>x.id!==id);savePend();
+      if(!live){for(const mk of Object.keys(months))months[mk]=months[mk].filter(x=>x.id!==id);cache();render();notify();return}}
+    for(const mk of Object.keys(months)){const b=months[mk].length;months[mk]=months[mk].filter(x=>x.id!==id);if(months[mk].length!==b){saveMonth(mk);break}}render();notify()}
   function notify(){try{window.__savingsRender&&window.__savingsRender()}catch(e){}try{window.__overview&&window.__overview()}catch(e){}}
   function sumBetween(a,b){return all().filter(x=>x.date>=a&&x.date<=b).reduce((s,x)=>s+x.amt,0)}
   function weekOf(wsk){const now=new Date();if(!wsk){const w=new Date(now);w.setDate(now.getDate()-((now.getDay()+6)%7));wsk=ymd(w)}
@@ -39,6 +50,17 @@
     cats:()=>CATS.map(c=>c[0]),hue:c=>hueOf(c),week:wsk=>weekOf(wsk),budget:()=>budget,money:money,
     add:(amt,cat,note,date,src)=>add({id:uid(),date:date||ymd(new Date()),amt:Math.round(amt*100)/100,cat:cat||"其他",note:note||"",src:src||""}),
     remove:remove,
+    // 常记：最近 60 天里记过的小额项目，按次数和新旧排；金额用最近一次的
+    freq:n=>{const f=new Date();f.setDate(f.getDate()-60);const a=ymd(f),g={};
+      all().forEach((x,i)=>{const k=(x.note||"").trim();if(!k||k.length>10||x.date<a||x.src)return;const o=g[k]=g[k]||{note:k,n:0,d:"",i:0};o.n++;if(x.date>=o.d){o.d=x.date;o.i=i;o.amt=x.amt;o.cat=x.cat}});
+      return Object.values(g).filter(o=>o.amt<=60).sort((p,q)=>q.n-p.n||(q.d<p.d?-1:q.d>p.d?1:q.i-p.i)).slice(0,n||6)},
+    catOrder:()=>{const f=new Date();f.setDate(f.getDate()-60);const a=ymd(f),c={};all().forEach(x=>{if(x.date>=a)c[x.cat]=(c[x.cat]||0)+1});
+      return CATS.map((x,i)=>[x[0],i]).sort((p,q)=>(c[q[0]]||0)-(c[p[0]]||0)||p[1]-q[1]).map(x=>x[0])},
+    // 按备注猜分类：先看自己以前怎么记的，再看关键词
+    guess:t=>{t=(t||"").trim().toLowerCase();if(!t)return null;const h=all().filter(x=>x.note).sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:0);
+      const e=h.find(x=>x.note.trim().toLowerCase()===t);if(e)return e.cat;
+      const K=[["美容护肤",/护肤|面膜|唇膏|口红|身体乳|防晒|精华|医美|美甲|美容|剪头|理发|染发|粉底|香水/],["医疗",/药|体检|医保|看病|牙|诊所|bupa|medicare/],["交通",/打车|地铁|火车|公交|加油|停车|机票|uber|didi|opal/],["娱乐",/电影|ktv|攀岩|演唱会|门票|游戏|酒吧|展览/],["日用",/纸巾|湿巾|洗衣|牙膏|洗发|沐浴|垃圾袋|电池/],["购物",/衣服|裤|裙|鞋|包包|外套|帽|眼镜|首饰/],["学习",/书|课程|考试|pte|文具/],["社交礼物",/礼物|红包|请客/],["买菜",/豆奶|牛奶|鸡蛋|蔬菜|水果|超市|买菜|coles|woolworths|woolies|aldi/],["餐饮",/饭|面|粉|奶茶|咖啡|早餐|午餐|晚餐|外卖|烧卖|馄饨|饺|寿司|火锅|蛋糕|面包|甜品|汤|拉面|烧烤|coffee|lunch|dinner/]];
+      const k=K.find(x=>x[1].test(t));return k?k[0]:null},
     day:k=>sumBetween(k,k),range:(a,b)=>sumBetween(a,b),
     weeklyAvg:()=>{const now=new Date(),list=all();if(!list.length)return null;const first=list.map(x=>x.date).sort()[0];
       const a=new Date(now);a.setDate(now.getDate()-27);let ak=ymd(a);if(first>ak)ak=first;const w=Math.max(1,(now-parse(ak))/6048e5+1/7);
@@ -140,9 +162,11 @@
     return user.id().then(id=>{if(!id)return;
       const c=db.doc("data/users/"+id+"/spend").collection("months");setRef=db.doc("data/users/"+id+"/spendcfg");let first=true;
       c.onSnapshot(s=>{
-        if(first&&s.empty&&!s.metadata.fromCache){first=false;col=c;Object.keys(months).forEach(saveMonth);return}
+        if(first&&s.empty&&!s.metadata.fromCache){first=false;col=c;live=true;withPend(months);Object.keys(months).forEach(mk=>saveMonth(mk));flushPend();render();notify();return}
         if(!s.metadata.fromCache)first=false;col=c;if(s.metadata.hasPendingWrites)return;
-        const m={};s.docs.forEach(d=>{const v=d.data();if(v&&v.list)m[d.id]=JSON.parse(JSON.stringify(v.list))});months=m;cache();render();notify()},()=>{col=null});
+        const m={};s.docs.forEach(d=>{const v=d.data();if(v&&v.list)m[d.id]=JSON.parse(JSON.stringify(v.list))});months=withPend(m);cache();render();notify();
+        if(!s.metadata.fromCache){live=true;clearTimeout(liveTm)}else if(!live&&!liveTm)liveTm=setTimeout(()=>{live=true;flushPend()},5000);
+        flushPend()},()=>{col=null;live=false});
       setRef.onSnapshot(s=>{if(s.exists&&!s.metadata.hasPendingWrites){const v=JSON.parse(JSON.stringify(s.data()));budget=+v.budget||0;wk=v.wk||{};cache();render();notify()}},()=>{});
     });
   }).catch(()=>{});

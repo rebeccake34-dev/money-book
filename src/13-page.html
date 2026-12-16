@@ -109,8 +109,25 @@
     <h2>今日训练 <span class="fold-sum" id="trainSum"></span>
       <small><label for="planSel">今天练：</label><select id="planSel"></select></small>
     </h2>
+    <div class="sess" id="sessBox">
+      <div class="sess-top"><span class="note">今天上哪节课</span><div class="seg" id="splitSeg" role="group" aria-label="每周练几天"><button type="button" data-split="3">一周 3 练</button><button type="button" data-split="2">一周 2 练</button><button type="button" data-split="5">一周 4–5 练</button></div></div>
+      <div class="sess-btns" id="sessBtns"></div>
+      <div class="sess-same"><button type="button" class="primary" id="sameAll">和上次一样，整场记完</button><button type="button" id="sameUndo" hidden>撤销整场</button></div>
+    </div>
     <div class="banner plain" id="cycHint" hidden></div>
     <ul class="ex" id="exList"></ul>
+    <div class="addex" id="addEx">
+      <div class="row"><button type="button" id="axOpen" class="ghost">＋ 加动作</button></div>
+      <form id="axForm" hidden>
+        <input type="text" id="axName" placeholder="动作名称，比如 臀推" maxlength="30" required list="axLib" autocomplete="off">
+        <div class="seg" id="axKind" role="group" aria-label="怎么记"><button type="button" data-k="w" aria-pressed="true">带重量</button><button type="button" data-k="b" aria-pressed="false">自重</button><button type="button" data-k="s" aria-pressed="false">按秒</button></div>
+        <input type="text" id="axSets" placeholder="3×10" maxlength="20" aria-label="组×次数">
+        <button type="submit" class="primary">下一步</button><button type="button" id="axCancel" class="ghost">取消</button>
+        <datalist id="axLib"></datalist>
+      </form>
+      <div class="axask" id="axAsk" hidden><b id="axAskT"></b><button type="button" data-ax="today">只今天练</button><button type="button" data-ax="keep" class="primary">以后这节课都带上</button><button type="button" data-ax="cancel" class="ghost">取消</button></div>
+    </div>
+    <div class="sheet rmsheet" id="rmSheet" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="rmT"><b id="rmT"></b><p class="note" style="margin:0">以前记过的组数和重量都会留着。</p><button type="button" data-rm="keep" class="btn primary">以后这节课都拿掉</button><button type="button" data-rm="today" class="btn">只今天不练</button><button type="button" data-rm="cancel" class="btn">取消</button></div></div>
     <div class="banner plain" id="workHint" hidden></div>
     <div class="rest" id="restBox">
       <span class="rest-l">组间休息</span>

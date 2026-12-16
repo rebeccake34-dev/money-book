@@ -39,15 +39,34 @@ html #qkSheet #qkAmt{width:auto!important;flex:1;min-width:0;border:0!important;
 .qk-amt input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;font:inherit;font-size:2rem;font-weight:600;color:var(--ink);padding:6px 0;outline:none}
 .qk-cats{display:flex;flex-wrap:wrap;gap:8px}
 .qk-cats button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
-.qk-cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.qk-cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .qk-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--paper);color:var(--ink)}
-.qk-save{border:0;border-radius:14px;padding:14px;font:inherit;font-size:1.05rem;font-weight:700;background:var(--accent);color:#fff;cursor:pointer}
+.qk-save{border:0;border-radius:14px;padding:14px;font:inherit;font-size:1.05rem;font-weight:700;background:var(--accent);color:var(--on-accent,#fff);cursor:pointer}
 .qk-save:disabled{background:var(--trough,var(--line));color:var(--muted);cursor:not-allowed}
 .qk-or{font-size:.8rem;color:var(--muted);margin:2px 0 -4px}
 .qk-more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .qk-more button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:14px;padding:10px 4px;font:inherit;font-size:.8rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 .qk-more button i{font-style:normal;font-size:1.3rem}
 .qk-more button[hidden]{display:none}
+.qk-lbl{margin:0 0 -6px;font-size:.8rem;color:var(--muted)}
+.qk-lbl[hidden],.qk-fast[hidden],.qk-undo[hidden]{display:none!important}
+.qk-fast{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:3px 18px;flex:none}
+.qk-fast::-webkit-scrollbar{display:none}
+.qk-fast button{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-size:.9rem;cursor:pointer;display:flex;align-items:center;gap:6px}
+.qk-fast b{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.qk-amtr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.qk-amtr .qk-save{padding:0 22px}
+.qk-days{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qk-days button,.qk-days input{width:auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:40px;font:inherit;font-size:.86rem;cursor:pointer}
+.qk-days input{flex:1 1 130px;min-width:0;font-size:16px}
+.qk-days button[aria-pressed="true"],.qk-days input.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.qk-again{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:11px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
+.qk-again:disabled{color:var(--muted);cursor:not-allowed}
+.qk .sheet-box{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}
+.qk-undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,480px);background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.qk-undo.qk-up{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.qk-undo button{flex:none;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-width:56px;min-height:44px;cursor:pointer}
+.qk :is(button,input):focus-visible,.qk-undo button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.qk-fab{transition:none}}
 /* 新拟物：和背景同色鼓起，强调色只给主按钮和关键数字 */
 
