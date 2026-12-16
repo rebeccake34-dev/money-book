@@ -395,3 +395,6 @@ textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radi
 #cut .pk-it.on{border-color:var(--accent)}
 #cut .pk-it small{color:var(--muted);font-size:.72rem}
 #cut .pk-it input{margin:0}
+#cut ul.ex .sets{display:inline-flex;align-items:center;gap:6px}
+#cut button.exdel{min-width:36px;min-height:36px;padding:0 8px;border-radius:999px;font-size:.9rem;line-height:1;color:var(--muted);background:transparent;border:1px solid var(--line)}
+#cut button.exdel:hover{color:var(--bad);border-color:var(--bad)}

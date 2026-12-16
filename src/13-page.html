@@ -1,7 +1,7 @@
 <div class="wrap">
   <header>
     <h1>好习惯省钱账本</h1>
-    <p class="ver" style="margin:2px 0 0;font-size:.72rem;color:var(--muted)">版本 12/16-2300</p>
+    <p class="ver" style="margin:2px 0 0;font-size:.72rem;color:var(--muted)">版本 12/16-2330</p>
     <p class="hsub" id="hSub" hidden></p>
   </header>
 
@@ -112,7 +112,7 @@
     <div class="sess" id="sessBox">
       <div class="sess-top"><span class="note">今天上哪节课</span><div class="seg" id="splitSeg" role="group" aria-label="每周练几天"><button type="button" data-split="3">一周 3 练</button><button type="button" data-split="2">一周 2 练</button><button type="button" data-split="5">一周 4–5 练</button></div></div>
       <div class="sess-btns" id="sessBtns"></div>
-      <div class="sess-same"><button type="button" class="primary" id="sameAll">和上次一样，整场记完</button><button type="button" id="sameUndo" hidden>撤销整场</button></div>
+      <div class="sess-same"><button type="button" class="primary" id="sameAll">和上次一样，整场记完</button><button type="button" id="sameUndo" hidden>撤销整场</button><button type="button" id="rmUndo" hidden>撤销删除</button></div>
     </div>
     <div class="banner plain" id="cycHint" hidden></div>
     <ul class="ex" id="exList"></ul>
@@ -128,7 +128,7 @@
       </form>
       <div class="axask" id="axAsk" hidden><b id="axAskT"></b><button type="button" data-ax="today">只今天练</button><button type="button" data-ax="keep" class="primary">以后这节课都带上</button><button type="button" data-ax="cancel" class="ghost">取消</button></div>
     </div>
-    <div class="sheet rmsheet" id="rmSheet" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="rmT"><b id="rmT"></b><p class="note" style="margin:0">以前记过的组数和重量都会留着。</p><button type="button" data-rm="keep" class="btn primary">以后这节课都拿掉</button><button type="button" data-rm="today" class="btn">只今天不练</button><button type="button" data-rm="cancel" class="btn">取消</button></div></div>
+    <div class="sheet rmsheet" id="rmSheet" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="rmT"><b id="rmT"></b><p class="note" style="margin:0">以前记过的组数和重量都会留着。</p><button type="button" data-rm="today" class="btn primary">只今天不练</button><button type="button" data-rm="keep" class="btn">以后这节课都拿掉</button><button type="button" data-rm="cancel" class="btn">取消</button></div></div>
     <div class="banner plain" id="workHint" hidden></div>
     <div class="rest" id="restBox">
       <span class="rest-l">组间休息</span>
@@ -349,7 +349,7 @@
     </details>
 
   <div class="sync" id="sync">正在连接…</div>
-  <div class="sync">页面版本 12/16-2300</div>
+  <div class="sync">页面版本 12/16-2330</div>
   </div>
 
   <div id="plan" class="pl-dayfirst pl-memohide pl-weekhide" hidden>

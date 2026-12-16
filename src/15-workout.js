@@ -152,7 +152,7 @@ const SESS={
  shoulder:{name:"肩",type:"train",cardio:CARDIO_LOW,ex:[["悬挂专项","3×30秒","s"],["哑铃肩推","3×8–10","w"],["侧平举","3×12–15","w"],["面拉","3×15","w"],["俯身飞鸟","3×12–15","w"]]},
  arms:{name:"手臂",type:"train",cardio:CARDIO_LOW,ex:[["引体向上","4×2","b"],["俯卧撑阶梯 1-2-3-4-5","2×15","b"],["哑铃弯举","3×10–12","w"],["锤式弯举","3×10–12","w"],["绳索三头下压","3×10–12","w"],["过头臂屈伸","3×10–12","w"]]}
 };
-let selSet={},pendV={},sameUndo=null,axDraft=null,lpIdx=null;
+let selSet={},pendV={},sameUndo=null,axDraft=null,lpIdx=null,rmUndo=null;
 const KIND_N={w:"带重量",b:"自重",s:"按秒"};
 const SPLITS={"3":["pull","push","legs"],"2":["upper","lower"],"5":["chest","back","legs5","shoulder","arms"]};
 const sessions=()=>settings.sessions||SESS;
@@ -734,7 +734,7 @@ function exRow(e,i){
   const wv=lf.w!=null&&lf.w!==""?lf.w:(last&&last.w?last.w:"");
   const chips=a.map((v,k)=>{const on=v!=null&&v>0,val=on?v:pendVal(i,k,pv);
     return `<button type="button" class="setb${on?" on":""}${k===sel?" sel":""}" data-set="${i}:${k}" aria-pressed="${on}" aria-label="第 ${k+1} 组 ${val}${unit||"次"}">${val}${unit?`<small>${unit}</small>`:""}</button>`}).join("");
-  return `<li class="${day.ex[i]?"done":""}"><input type="checkbox" id="ex${i}" data-i="${i}" ${day.ex[i]?"checked":""}><label class="name" for="ex${i}" data-lp="${i}">${esc(e[0])}<span class="kindtag">${KIND_N[kind]}</span></label><span class="sets">${esc(e[1])}</span>
+  return `<li class="${day.ex[i]?"done":""}"><input type="checkbox" id="ex${i}" data-i="${i}" ${day.ex[i]?"checked":""}><label class="name" for="ex${i}" data-lp="${i}">${esc(e[0])}<span class="kindtag">${KIND_N[kind]}</span></label><span class="sets">${esc(e[1])}<button type="button" class="exdel" data-del="${i}" aria-label="删掉 ${esc(e[0])}">✕</button></span>
     <div class="lift qk">
       ${kind==="w"?`<div class="qk-row"><span class="wstep"><button type="button" data-wstep="-" data-wi="${i}" aria-label="${esc(e[0])} 重量减">−</button><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="kg" id="lw${i}" data-lw="${i}" value="${esc(wv)}" class="${lf.w!=null&&lf.w!==""?"":"pre"}" aria-label="${esc(e[0])} 重量 kg"><span>kg</span><button type="button" data-wstep="+" data-wi="${i}" aria-label="${esc(e[0])} 重量加">＋</button></span></div>`:""}
       <div class="qk-row"><div class="setrow">${chips}<button type="button" class="setb addset" data-addset="${i}" aria-label="${esc(e[0])} 加一组">＋1组</button>${a.length>setCount(e)&&a[a.length-1]==null?`<button type="button" class="setb addset" data-rmset="${i}" aria-label="${esc(e[0])} 减掉加的一组">−1组</button>`:""}</div><span class="adj"><button type="button" data-adj="-1" data-ai="${i}" aria-label="第 ${sel+1} 组减">−</button><span>第 ${sel+1} 组</span><button type="button" data-adj="1" data-ai="${i}" aria-label="第 ${sel+1} 组加">＋</button></span></div>
@@ -746,7 +746,7 @@ function renderSess(){
   const S=sessions();
   $("sessBtns").innerHTML=SPLITS[sp].map(id=>S[id]?`<button type="button" data-sess="${id}" aria-pressed="${day.sess===id}">${esc(S[id].name)}</button>`:"").join("")+
     (day.sess?`<button type="button" class="wk" data-sess="">回到周计划：${esc((plans()[planIdx(day)??now.getDay()]||OFF).name)}</button>`:"");
-  const has=curPlan().ex.length;$("sameAll").hidden=!has;$("sameUndo").hidden=!sameUndo;$("addEx").hidden=false;
+  const has=curPlan().ex.length;$("sameAll").hidden=!has;$("sameUndo").hidden=!sameUndo;$("rmUndo").hidden=!rmUndo;$("addEx").hidden=false;
   try{renderPick()}catch(e){}
 }
 function switchSess(id){
@@ -778,6 +778,7 @@ $("exList").addEventListener("click",e=>{
     else if(selSet[i]===k){a[k]=null;writeSets(i,ex,a)}
     else selSet[i]=k;
     save();return}
+  if(b.dataset.del!=null){openRm(+b.dataset.del);return}
   if(b.dataset.addset!=null||b.dataset.rmset!=null){const add=b.dataset.addset!=null,i=+(add?b.dataset.addset:b.dataset.rmset),ex=p.ex[i];if(!ex)return;
     let a=curSets(i,ex);const n=add?Math.min(a.length+1,12):Math.max(setCount(ex),a.length-1);
     if(!add&&a[a.length-1]!=null)return;day.setN=day.setN||{};if(n===setCount(ex))delete day.setN[ex[0]];else day.setN[ex[0]]=n;
@@ -809,6 +810,8 @@ $("rmSheet").addEventListener("click",e=>{
   if(e.target===$("rmSheet")){$("rmSheet").hidden=true;return}
   const b=e.target.closest("[data-rm]");if(!b)return;$("rmSheet").hidden=true;if(b.dataset.rm==="cancel")return;
   const p=curPlan(),ex=p.ex[lpIdx];if(!ex)return;const name=ex[0],key=planKey(day,now),before=p.ex.map(x=>x[0]);
+  rmUndo={name,set:JSON.stringify({sessions:settings.sessions||null,plans:settings.plans||null,tpl:settings.tpl===undefined?null:settings.tpl}),
+    day:JSON.stringify({ex:day.ex||{},lifts:day.lifts||{},skipEx:day.skipEx||null,addEx:day.addEx||null})};
   const add=(day.addEx&&day.addEx[key])||[],ai=add.findIndex(x=>x[0]===name);
   if(ai>=0){add.splice(ai,1)}
   if(b.dataset.rm==="keep"||ai>=0){
@@ -817,7 +820,11 @@ $("rmSheet").addEventListener("click",e=>{
   }
   if(b.dataset.rm==="today"&&ai<0){day.skipEx=day.skipEx||{};(day.skipEx[key]=day.skipEx[key]||[]).push(name)}
   remapToday(before);saveSettings();save();
-  try{window.__toastAny&&window.__toastAny(b.dataset.rm==="keep"?"「"+name+"」以后不在这节课里了，以前的记录还在":"今天先不练「"+name+"」")}catch(e){}});
+  try{window.__toastAny&&window.__toastAny((b.dataset.rm==="keep"?"「"+name+"」以后不在这节课里了，以前的记录还在":"今天先不练「"+name+"」")+"。点「撤销删除」可以放回来")}catch(e){}});
+$("rmUndo").addEventListener("click",()=>{if(!rmUndo)return;const u=rmUndo,st=JSON.parse(u.set),dy=JSON.parse(u.day);rmUndo=null;
+  if(st.sessions)settings.sessions=st.sessions;else delete settings.sessions;if(st.plans)settings.plans=st.plans;else delete settings.plans;settings.tpl=st.tpl;
+  day.ex=dy.ex;day.lifts=dy.lifts;if(dy.skipEx)day.skipEx=dy.skipEx;else delete day.skipEx;if(dy.addEx)day.addEx=dy.addEx;else delete day.addEx;
+  selSet={};pendV={};saveSettings();save();try{window.__toastAny&&window.__toastAny("「"+u.name+"」放回来了")}catch(e){}});
 /* ＋ 加动作 */
 function axKind(){const b=$("axKind").querySelector('[aria-pressed="true"]');return b?b.dataset.k:"w"}
 function axPh(){$("axSets").placeholder=axKind()==="s"?"3×30秒":"3×10"}
