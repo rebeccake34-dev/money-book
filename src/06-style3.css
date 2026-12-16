@@ -384,3 +384,14 @@ textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radi
 #cut .axask{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:.9rem}
 #cut .axask b{flex:1 1 100%}
 #cut .rmsheet .sheet-box button{min-height:44px}
+/* 加一组、选今天的动作（12/16） */
+#cut button.setb.addset{border-style:dashed;color:var(--accent);font-family:var(--body);font-size:.8rem;font-weight:600}
+#cut .pickex{display:flex;flex-direction:column;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+#cut .pickex .note{margin:0}
+#cut .pk-g{display:flex;flex-direction:column;gap:6px}
+#cut .pk-g>b{font-size:.85rem}
+#cut .pk-list{display:flex;flex-wrap:wrap;gap:6px}
+#cut .pickex label.pk-it{display:inline-flex;flex-direction:row!important;width:auto;align-items:center;gap:6px;min-height:40px;padding:4px 12px 4px 8px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:.9rem}
+#cut .pk-it.on{border-color:var(--accent)}
+#cut .pk-it small{color:var(--muted);font-size:.72rem}
+#cut .pk-it input{margin:0}

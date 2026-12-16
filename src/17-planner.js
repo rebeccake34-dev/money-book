@@ -873,15 +873,18 @@
       ex.appendChild(bx2);}
     if(s.id==="review")ex.appendChild(summaryBox(sel));
   }
+  // 运动打卡写进日常计划：计划还没从账号读完时先排队，读完再写，免得把那天的计划盖掉
+  var fitQ=[];function fitWait(f,a){if(typeof plReady!=="undefined"&&!plReady){fitQ.push([f,a]);return true;}return false;}
+  window.__planFitFlush=function(){var q=fitQ;fitQ=[];q.forEach(function(x){try{window.__planFit[x[0]].apply(null,x[1]);}catch(e){}});};
   window.__planFit={
-    upsert:function(k,ref,o){var l=state.days[k]||(state.days[k]=[]);
+    upsert:function(k,ref,o){if(fitWait("upsert",arguments))return;var l=state.days[k]||(state.days[k]=[]);
       if(ref==="plan")l=state.days[k]=l.filter(function(i){return !(i.auto==="train"&&!i.done&&!i.cutRef);});
       var it=null;l.forEach(function(i){if(i.cutRef===ref)it=i;});
       if(!it){it={id:uid(),cat:"fit",sub:"",name:"",note:"",done:false,start:"",end:"",cutRef:ref};l.push(it);}
       it.sub=o.sub;it.start=o.start||"";it.end=o.end||"";it.note=o.note||"";if(o.done!=null)it.done=o.done;
       saveDay(k);renderCal();renderPanel();},
-    remove:function(k,ref){var l=state.days[k];if(!l)return;var n=l.length;state.days[k]=l.filter(function(i){return i.cutRef!==ref;});if(state.days[k].length!==n){saveDay(k);renderCal();renderPanel();}},
-    prune:function(k,keep){var l=state.days[k];if(!l)return;var n=l.length;state.days[k]=l.filter(function(i){return !(i.cutRef&&i.cutRef!=="plan"&&keep.indexOf(i.cutRef)<0);});if(state.days[k].length!==n){saveDay(k);renderCal();renderPanel();}}
+    remove:function(k,ref){if(fitWait("remove",arguments))return;var l=state.days[k];if(!l)return;var n=l.length;state.days[k]=l.filter(function(i){return i.cutRef!==ref;});if(state.days[k].length!==n){saveDay(k);renderCal();renderPanel();}},
+    prune:function(k,keep){if(fitWait("prune",arguments))return;var l=state.days[k];if(!l)return;var n=l.length;state.days[k]=l.filter(function(i){return !(i.cutRef&&i.cutRef!=="plan"&&keep.indexOf(i.cutRef)<0);});if(state.days[k].length!==n){saveDay(k);renderCal();renderPanel();}}
   };
   window.__planRefresh=function(){try{renderCal();renderPanel();}catch(e){}};
   window.__planToday=function(){return sorted(state.days[todayKey]||[]).map(function(i){return {id:i.id,label:label(i),cat:i.cat||"",name:i.name||"",start:i.start||"",end:i.end||"",done:!!i.done,note:i.note||"",check:i.check?{d:ckDone(i),n:i.check.length}:null,tpl:i.tpl||""};});};
@@ -990,7 +993,7 @@
       if(it.start!==sh.start||it.end!==(sh.end||"")){it.start=sh.start;it.end=sh.end||"";if(!it.note||/排班/.test(it.note))it.note=note;saveDay(k);n++;}});
     if(n){renderCal();renderPanel();try{window.__todayRender&&window.__todayRender();}catch(e){}}return n;}
   window.__onShifts=function(list){applyShifts(list);try{ensurePrep();}catch(e){}};
-  function planReady(){plReady=true;var p=shPend||(window.__shifts&&window.__shifts());shPend=null;if(p)applyShifts(p);try{ensurePrep();}catch(e){}}
+  function planReady(){plReady=true;try{window.__planFitFlush&&window.__planFitFlush();}catch(e){}var p=shPend||(window.__shifts&&window.__shifts());shPend=null;if(p)applyShifts(p);try{ensurePrep();}catch(e){}}
   window.__workOn=function(k){return (state.days[k]||[]).filter(function(i){return i.cat==="work"&&i.start;}).map(function(i){return {start:i.start,end:i.end};});};
   window.__planSelect=function(k){if(typeof showTab==="function")showTab("plan");sel=k;viewMode="month";var d0=parse(k);viewY=d0.getFullYear();viewM=d0.getMonth();renderCal();renderPanel();if(calOpen)panel.classList.add("pl-open");
     setTimeout(function(){var c=cal.querySelector('[data-k="'+k+'"]');if(c)c.scrollIntoView({block:"center",behavior:"smooth"});},60);};

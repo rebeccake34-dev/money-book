@@ -1,7 +1,7 @@
 <div class="wrap">
   <header>
     <h1>好习惯省钱账本</h1>
-    <p class="ver" style="margin:2px 0 0;font-size:.72rem;color:var(--muted)">版本 12/13-0920</p>
+    <p class="ver" style="margin:2px 0 0;font-size:.72rem;color:var(--muted)">版本 12/16-2300</p>
     <p class="hsub" id="hSub" hidden></p>
   </header>
 
@@ -117,7 +117,8 @@
     <div class="banner plain" id="cycHint" hidden></div>
     <ul class="ex" id="exList"></ul>
     <div class="addex" id="addEx">
-      <div class="row"><button type="button" id="axOpen" class="ghost">＋ 加动作</button></div>
+      <div class="row"><button type="button" id="pkOpen" class="ghost" aria-expanded="false" aria-controls="pkBox">选今天的动作</button><button type="button" id="axOpen" class="ghost">＋ 加动作</button></div>
+      <div class="pickex" id="pkBox" hidden></div>
       <form id="axForm" hidden>
         <input type="text" id="axName" placeholder="动作名称，比如 臀推" maxlength="30" required list="axLib" autocomplete="off">
         <div class="seg" id="axKind" role="group" aria-label="怎么记"><button type="button" data-k="w" aria-pressed="true">带重量</button><button type="button" data-k="b" aria-pressed="false">自重</button><button type="button" data-k="s" aria-pressed="false">按秒</button></div>
@@ -348,7 +349,7 @@
     </details>
 
   <div class="sync" id="sync">正在连接…</div>
-  <div class="sync">页面版本 12/13-0920</div>
+  <div class="sync">页面版本 12/16-2300</div>
   </div>
 
   <div id="plan" class="pl-dayfirst pl-memohide pl-weekhide" hidden>
